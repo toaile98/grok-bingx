@@ -33,7 +33,7 @@ tests before trust, one strategy end-to-end before the other four.
 | # | Sprint | Status |
 |---|---|---|
 | 1 | Foundation | **Implemented, see checklist below** |
-| 2 | BingX API research (read-only docs + VST verification) | Not started |
+| 2 | BingX API research (read-only docs + VST verification) | **In progress**: public endpoints verified live; signed endpoints wait for a VST key |
 | 3 | Market data | Not started |
 | 4 | Backtesting engine | Not started |
 | 5 | Trend Rider | Not started |
@@ -61,19 +61,28 @@ Exit criteria: config, DB, logging, types, CI, demo guard. No API keys, no order
 - [x] ruff check/format, mypy `--strict`, pytest (60 tests) all green in WSL Ubuntu 24.04
 - [ ] First commit and remote/CI run
 
-## Sprint 2 - BingX API research (next)
+## Sprint 2 - BingX API research (in progress)
 
-Deliverable: `docs/api_verification.md` with date, doc URL, endpoint, VST support, permission,
-rate limit, sanitized request/response, result.
+Deliverable: `docs/api_verification.md` (sources, endpoint matrix, error codes, open decisions).
 
-1. Create a BingX **VST** API key: read-only first, IP-restricted if supported.
-2. Verify read-only: server time + signing, contract metadata (min qty/notional, step, tick),
-   ticker/klines, funding rate, open interest, Futures balance, **position mode**, positions,
-   open orders.
-3. Verify (still no real orders): test-order endpoint behavior, TP/SL attachment semantics,
-   reduce-only/close semantics for the chosen position mode, rate limits and error codes.
-4. Close the open decisions: position mode and per-bot stop mechanism.
-5. Add the sanitized samples as fixtures for adapter tests.
+Done:
+- [x] Read the official BingX-API reference (api-ai-skills repo); docs site returned empty content
+- [x] Live, read-only checks on the VST host: server time, contracts (1,263), klines, funding, ticker
+- [x] Public read-only client `bingx_rest.py` (guarded transport, Decimal parsing, error envelope)
+- [x] 5 real VST responses saved as fixtures; 67 tests pass; live test passes with
+      `HEDGE_FUND_LIVE_VST_TESTS=1`
+- [x] Found: VST host `.pro` fallback in docs (decision D-1), VST min notional = 2 USDT for all
+      contracts (corrects earlier estimate)
+
+Waiting on you:
+- [ ] Create a BingX **VST** API key (read-only first, IP whitelist if possible), store it only in
+      local `.env`. Do not paste it into chat.
+- [ ] Decide D-1 (`.pro` fallback), D-2 (One-way vs Hedge), D-3 (per-bot stops), D-4 (VST balance)
+
+Then (needs key):
+- [ ] Signed read-only: balance, positions, position mode, open orders, `tradingRules`
+- [ ] Verify signing (wrong secret -> `100001`, missing key -> `100413`)
+- [ ] Test-order endpoint semantics on VST (no real order)
 
 ## Sprint 3 and 4 outline
 

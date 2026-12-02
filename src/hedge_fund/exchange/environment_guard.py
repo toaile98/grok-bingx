@@ -18,6 +18,10 @@ from urllib.parse import urlsplit
 import httpx
 
 # The ONLY host this application may talk to. Hardcoded on purpose.
+# BingX's skill reference also documents open-api-vst.bingx.pro as a GET-only fallback.
+# It is NOT allowlisted yet: adding it is a safety-boundary change that needs explicit approval
+# (see docs/api_verification.md, decision D-1).
+VST_PRIMARY_BASE_URL = "https://open-api-vst.bingx.com"
 ALLOWED_VST_HOSTS: frozenset[str] = frozenset({"open-api-vst.bingx.com"})
 ALLOWED_SCHEME = "https"
 ALLOWED_PORT = 443
