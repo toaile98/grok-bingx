@@ -22,9 +22,9 @@ tests before trust, one strategy end-to-end before the other four.
 | Decision | Needed by | Notes |
 |---|---|---|
 | One-way vs Hedge position mode | Sprint 2 | Affects SL/TP, reduce-only and netting. Verify on VST. |
-| ~~Per-bot stop-loss mechanism~~ **Decided (D-3)**: virtual stops per bot + exchange stop on the net position | **Specified in Sprint 6** (`docs/account_model.md` section 4) | Exchange stop = widest same-side virtual stop; place-then-cancel; a triggered exchange stop flattens and pauses every bot in that symbol. |
+| ~~Per-bot stop-loss mechanism~~ **Decided (D-3)**: virtual stops per bot + exchange stop on the net position | **Specified in Sprint 6** (`docs/account_model.md` section 4) | Exchange stop = widest same-side virtual stop; one-step stop replace (`cancelReplace` on VST); a triggered exchange stop flattens and pauses every bot in that symbol. |
 | ~~Fill allocation + internal netting price/fee/funding rules~~ | **Specified in Sprint 6** (`docs/account_model.md` section 3) | Internal crosses fill at reference price with adverse slippage and taker fee; external fills split proportionally; residual tracked. Operator review of these rules still welcome. |
-| Kill-switch default policy for existing positions | Sprint 10 | Proposal: block entries, keep positions + protective stops, manual review. |
+| Kill-switch default policy for existing positions | **Built as proposed (Sprint 10), awaiting your review** | `HOLD_AND_PROTECT`: block entries, keep positions + protective stops, exits allowed, manual review to resume. Automatic flattening is not built. |
 | Funding Hunter: perp-only (directional) vs delta-neutral | Sprint 8 | Perp-only is not true funding arbitrage. |
 | Symbol universe + eligible-asset rules | Sprint 3 | Needed for Rotator and survivorship-bias control. |
 
@@ -41,7 +41,7 @@ tests before trust, one strategy end-to-end before the other four.
 | 7 | Order Manager | **Done against a simulated exchange** (`docs/order_manager.md`); nothing here can reach an exchange; the VST adapter is Sprint 9 |
 | 8 | Remaining strategies (one at a time) | Not started |
 | 9 | VST integration | **Adapter and end-to-end Order Manager run verified on VST** (`docs/vst_integration.md`); a fired stop's report shape is still unobserved |
-| 10 | Monitoring / recovery / kill switch | Not started |
+| 10 | Monitoring / recovery / kill switch | **Built and tested offline** (`docs/operations.md`); not yet run against VST; no main loop yet |
 | 11 | Demo stability run | Not started |
 
 ## Sprint 1 - Foundation
@@ -199,6 +199,18 @@ Everything exchange-specific in `order_manager.md` section 9 was an assumption u
 
 Review point: the gateway's `NOT_FOUND` rule, the write allowlist and the unknown-versus-rejected table in `vst_integration.md` section 3 are
 the safety-relevant decisions of this sprint.
+
+## Sprint 10 - Monitoring, recovery, kill switch (built and tested offline)
+
+- [x] Durable state (migration 0003): stop moves and funding payments saved between fills (`ledger_events`), risk state and risk events saved and restored, exchange stop id kept in the database (`PersistentStopIds`); `rebuild_ledger` replays all of it; `OrderManager.move_stop` / `apply_funding` are the only ways to change a stop or charge funding and block the symbol if the save fails
+- [x] `execution/startup.py`: SAFE_STARTUP -> READY or BLOCKED (settle unsent orders, One-way mode, contract rules match, reconcile, no blocked symbol, data fresh); a failed check keeps entries refused; a restored kill switch or pause is reported, never cleared
+- [x] `execution/kill_switch.py`: block entries, cancel working orders, verify and restore stops, reconcile, alert, manual resume only after a clean reconciliation; policy `HOLD_AND_PROTECT`
+- [x] `monitoring/health.py` and `monitoring/alerts.py`: health snapshot, equity snapshots, edge-triggered de-duplicated alerts, Telegram sink (one hardcoded host, no URL or token in errors), failing sinks isolated
+- [x] `execution/supervisor.py`: one tick = limits, kill-switch check, scheduled reconciliation (alerts when an exchange stop fired), health
+- [x] Tests: 54 new (restart and replay, stop that fired while down, kill switch workflow and resume refusals, health, alerts, Telegram without leaking the token, static host check); suite 426 passed, ruff and mypy --strict clean
+- [ ] Not done: run against VST, real Telegram message, a main loop that calls `tick`, API latency/error metrics, database backup and disk checks (details in `docs/operations.md` section 7)
+
+Review points: the `HOLD_AND_PROTECT` policy, the rule that startup never clears a kill switch, and the new notification host (`api.telegram.org`) are the safety-relevant decisions of this sprint.
 
 ## Working rules
 

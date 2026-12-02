@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from hedge_fund.database.models import (
     AppStateRow,
+    EquitySnapshot,
     LedgerEventRow,
     Order,
     OrderAllocationRow,
@@ -355,6 +356,28 @@ class OrderStore:
             rows = session.scalars(select(RiskEventRow).order_by(RiskEventRow.id)).all()
             return [
                 (r.event_type, r.virtual_account_id, str(r.detail.get("detail", ""))) for r in rows
+            ]
+
+    def record_equity_snapshot(self, strategy_id: str | None, equity: Decimal, now_ms: int) -> None:
+        """``strategy_id=None`` is the whole portfolio."""
+        with self._factory.begin() as session:
+            session.add(
+                EquitySnapshot(
+                    virtual_account_id=strategy_id, equity=equity, snapshot_at=_dt(now_ms)
+                )
+            )
+
+    def equity_snapshots(self, strategy_id: str | None) -> list[tuple[int, Decimal]]:
+        with self._factory() as session:
+            query = select(EquitySnapshot).order_by(EquitySnapshot.id)
+            query = query.where(
+                EquitySnapshot.virtual_account_id.is_(None)
+                if strategy_id is None
+                else EquitySnapshot.virtual_account_id == strategy_id
+            )
+            return [
+                (round(r.snapshot_at.timestamp() * 1000), r.equity)
+                for r in session.scalars(query).all()
             ]
 
     def set_state(self, key: str, value: Mapping[str, Any], now_ms: int) -> None:

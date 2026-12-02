@@ -82,3 +82,14 @@ def test_order_writes_are_never_switched_on_inside_the_package() -> None:
         p.name for p in _py_files() if "permit_writes=True" in p.read_text(encoding="utf-8")
     ]
     assert offenders == []
+
+
+def test_the_only_non_exchange_host_is_telegram_and_it_is_named_in_one_module() -> None:
+    """Alerts go to api.telegram.org. No other host name may appear in the source tree, and the
+    exchange allowlist stays exactly the VST host."""
+    holders = [p.name for p in _py_files() if "api.telegram.org" in p.read_text(encoding="utf-8")]
+    assert holders == ["alerts.py"]
+    hosts = set()
+    for p in _py_files():
+        hosts.update(re.findall(r"https?://([A-Za-z0-9.-]+)", p.read_text(encoding="utf-8")))
+    assert hosts <= {"open-api-vst.bingx.com", "api.telegram.org"}, hosts

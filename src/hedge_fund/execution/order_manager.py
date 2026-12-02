@@ -125,6 +125,28 @@ class OrderManager:
         # condition is gone; "anomaly" needs an operator.
         self.blocks: dict[tuple[str, str], str] = {}
 
+    # ------------------------------------------------------------------------------ read access
+    @property
+    def ledger(self) -> PortfolioLedger:
+        return self._ledger
+
+    @property
+    def risk_state(self) -> RiskState:
+        return self._risk
+
+    @property
+    def store(self) -> OrderStore:
+        return self._store
+
+    @property
+    def rules(self) -> Mapping[str, InstrumentRules]:
+        return dict(self._rules)
+
+    def tracked_symbols(self) -> list[str]:
+        """Every symbol the manager must keep an eye on: configured ones and any with a position."""
+        held = {p.symbol for a in self._ledger.accounts.values() for p in a.positions.values()}
+        return sorted(set(self._rules) | held)
+
     # ----------------------------------------------------------------------------- blocks
     def is_blocked(self, symbol: str) -> bool:
         return any(sym == symbol for sym, _ in self.blocks)

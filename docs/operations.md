@@ -1,0 +1,100 @@
+# Operations: startup, kill switch, monitoring (Sprint 10)
+
+Everything here is tested offline against the simulated exchange. None of it has been run against
+VST yet (see section 7). Plan references: sections 6.4, 13.
+
+## 1. What survives a restart
+
+| State | Where | How it comes back |
+|---|---|---|
+| Fills (per bot, per order) | `order_allocations` | `rebuild_ledger` replays them in id order |
+| Stop moves and funding payments | `ledger_events` (`after_allocation_id`) | `rebuild_ledger` puts each one back between the same two fills |
+| Orders and their states | `orders`, `order_events` | `OrderManager.recover` then `reconcile` |
+| Kill switch, bot pauses, daily halt, high-water marks | `app_state["risk_state"]`, `risk_events` | `attach_risk_persistence` restores them; they stay on until an operator turns them off |
+| Exchange id of our stop | `app_state["stop_id:<symbol>"]` | `PersistentStopIds` given to `BingXVSTGateway`; a stop that fired while we were down is found by this id |
+| Whether the exchange is known | not saved | always False after a restart until reconciled |
+
+`OrderManager.move_stop` and `apply_funding` are the only ways to change a stop or charge funding.
+They save the change right after applying it; if the save fails the symbol is blocked as an anomaly
+(the books would otherwise be ahead of the disk). A refused stop move (widening) saves nothing.
+
+## 2. Safe startup (`execution/startup.py`)
+
+States: `SAFE_STARTUP` (nothing is approved), `READY`, `BLOCKED`. Checks, all of which must pass:
+
+1. unsent orders settled (`recover`);
+2. position mode is One-way (D-2);
+3. the exchange contract rules equal the ones sizing uses (quantity step, minimums, fees);
+4. the books reconcile with the exchange (positions, open orders, a stop that fired meanwhile);
+5. no symbol is blocked (a missing protective stop counts);
+6. market data is fresh.
+
+A probe that cannot answer (network error) is a failed check. Any failure keeps
+`exchange_state_known` False, so the Risk Engine refuses every entry; exits stay possible.
+A kill switch, pause or daily halt that was on before the restart is **not** cleared: startup
+reports them as notes ("Started with restrictions") and `entries_possible` is False.
+
+## 3. Kill switch (`execution/kill_switch.py`)
+
+Trigger: the portfolio drawdown limit (found by `RiskState.update` in a supervisor tick) or an
+operator calling `KillSwitchController.trigger(reason)`. The workflow:
+
+1. entries are blocked (the flag);
+2. working orders (acknowledged or partially filled) are cancelled;
+3. every protective stop is verified and re-placed if missing; a stop that cannot be restored makes
+   the report "not clean" and the alert says `MISSING`;
+4. the books are reconciled;
+5. a CRITICAL alert is sent;
+6. nothing resumes by itself.
+
+**Policy for existing positions: `HOLD_AND_PROTECT`.** Positions stay open with their stops, exits
+stay allowed, and an operator reviews. This is the proposal from the open-decisions table and the only
+policy built. Flattening automatically is not implemented: a market order sent by a safety mechanism
+needs its own design and an explicit decision.
+
+`resume(operator, reason)` refuses unless the switch is on, the operator and reason are given, the
+stops are verified again, the books reconcile, no symbol is blocked and no order is unresolved. On
+success it resets the portfolio high-water mark to the current equity and alerts.
+
+The workflow runs once per activation. After a restart with the switch still on it runs again
+(verify stops and reconcile), because a new process cannot assume anything.
+
+## 4. Monitoring (`monitoring/health.py`)
+
+`HealthMonitor.check` reads, never changes, and returns a `HealthSnapshot`: equity (portfolio and
+per bot), gross and net exposure as multiples of equity, fees and funding totals, blocks, paused
+bots, unresolved orders and the age of the oldest, data problems, database size, and a list of
+problems. Alerts are edge-triggered (a condition alerts when it appears, again only after the repeat
+interval, and is re-armed when it clears): symbol blocks (anomaly = CRITICAL), orders stuck over the
+threshold, data problems, exchange state unknown, paused bots, daily halt, books that cannot be
+valued. Equity snapshots go to `equity_snapshots` at most once per interval.
+
+Not covered yet: exchange API latency and error counts and rate-limit state (needs hooks in
+`SignedHTTP`), and database backups (see section 7).
+
+## 5. Alerts (`monitoring/alerts.py`)
+
+`AlertDispatcher` sends to every sink and isolates failures: a broken sink is logged and the others
+still run; an alert never stops trading logic. Same key is not repeated within `repeat_after_s`
+unless the severity rose. Sinks: log, memory (tests), Telegram.
+
+Telegram is the only host in `src/` besides the VST exchange host. It is hardcoded
+(`api.telegram.org`, https, no redirects), appears in one module, and a static test fails if any
+other host name shows up. Errors carry no URL (the URL holds the bot token). The token and chat id
+come from `.env` (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`). **No real message has been sent yet.**
+
+## 6. Supervisor (`execution/supervisor.py`)
+
+`tick()` order: limits (`RiskState.update`), kill-switch check, reconciliation when due (also books
+an exchange stop that fired and alerts), health snapshot. It never opens a position.
+
+## 7. Open items
+
+* Not run against VST: startup, kill switch and supervisor against the real gateway. The risky part
+  is only reading and the stop checks already seen in the end-to-end runs, but it has not been done.
+* Telegram delivery has not been tried with the real token.
+* Nothing calls `tick` on a timer yet: there is no main loop. That belongs with the first strategy
+  that runs end to end (Sprint 8) and the multi-day run (Sprint 11).
+* Database backup and disk-space checks (plan section 13) are not built.
+* Exchange API latency, error and rate-limit metrics are not collected.
+* A fired stop's report shape on VST is still unobserved (docs/vst_integration.md section 5).
