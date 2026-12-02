@@ -83,11 +83,12 @@ Signed read-only (key in local `.env`, never printed; `scripts/verify_vst_signed
 - [x] Wrong secret -> `100001`, missing key -> `100413` (both as expected)
 - [x] Signed client `bingx_readonly_account.py`: GET-only, hardcoded 3-path allowlist, no write methods
 
-Findings that block the next step (need your decision):
-- [ ] **Open position exists on the VST account:** ETH-USDT LONG 5.318 at avg 2441.72 (unrealized about -4110 VST at check time)
-- [ ] **Position mode is Hedge** (`dualSidePosition: true`), not the One-way mode chosen in D-2. Switching
-      is refused (`104103`) while positions are open
-- [ ] **VST balance is about 70,225**, not the 10,000 in `config/system.yaml`. Confirms D-4 must read the real balance at init
+Findings and decisions (2026-12-02):
+- [ ] **Open position on the VST account:** ETH-USDT LONG 5.318 at avg 2441.72 (unrealized about -4110 VST).
+      Decided: you close it manually in the BingX VST UI, then tell me to re-check
+- [ ] **Position mode is Hedge** (`dualSidePosition: true`). Decided: switch to One-way (D-2) after the
+      position is closed. Switching is refused (`104103`) while positions are open
+- [x] **VST balance is about 70,225**, not 10,000. Decided: D-4, read the balance at init and split 20% per bot
 
 Still to do:
 - [ ] Open orders and `tradingRules` (read-only; open-orders path not yet in the documented matrix)

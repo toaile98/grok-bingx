@@ -108,7 +108,7 @@ From S4 (TypeScript reference):
 | **D-1** | Allowlist `open-api-vst.bingx.pro` as a GET-only fallback? | **DECIDED 2026-12-02: OFF.** Only `open-api-vst.bingx.com` is allowed. Enabling `.pro` later needs a new decision, GET-only, and a test proving writes never use it | Owner (decided) |
 | **D-2** | Position mode: One-way or Hedge? | **DECIDED 2026-12-02: One-way** (`dualSidePosition=false`, `positionSide=BOTH`). Still query the mode at startup and never switch with positions or orders open | Owner (decided) |
 | **D-3** | Per-bot stop-loss mechanism | Virtual stops enforced by the app, with exchange stop only on the aggregate net position. Needs the Sprint 6 design | You |
-| **D-4** | VST balance source | Read once via `/v3/user/balance` at init (plan 0.2). Operator uses the BingX UI to top up VST. The app never calls `getVst` | You |
+| **D-4** | VST balance source | **DECIDED 2026-12-02: read once via `/v3/user/balance` at init** (about 70,225 VST at check time), split 20% per bot. Operator uses the BingX UI to top up VST. The app never calls `getVst`. `config/system.yaml` fallback of 10,000 applies only when the balance cannot be read, and the mismatch with the real balance is recorded | You (decided) |
 | **D-5** | Verify min notional on production and in `tradingRules` before any production-like sizing | Yes, read-only, in Sprint 2 with a key | Me, after key |
 
 ## 8. What is still needed to finish Sprint 2
