@@ -206,6 +206,24 @@ def test_a_batch_that_nets_to_zero_sends_nothing_and_the_exchange_stop_follows(
     assert any(c.startswith("replace_stop") for c in env.sim.calls)
 
 
+def test_the_exchange_stop_is_resized_when_the_position_grows_or_shrinks_at_the_same_price(
+    tmp_path: Path,
+) -> None:
+    # Found on VST: a closePosition stop keeps the quantity it was placed with.
+    env = make_env(tmp_path)
+    env.manager.submit_batch(S, [entry_req(env, "a", "3")], MARKS)
+    assert env.sim.stops[S].quantity == D(3)
+    env.manager.submit_batch(S, [entry_req(env, "b", "2")], MARKS)  # same stop price (97)
+    assert env.sim.stops[S] == ExchangeStop(S, "LONG", D(97))
+    assert env.sim.stops[S].quantity == D(5)
+    assert [c for c in env.sim.calls if c.startswith("replace_stop")] == [
+        "replace_stop:BTC-USDT:97->97"
+    ]
+    env.manager.submit_batch(S, [exit_req(env, "a")], MARKS)  # the position shrinks, price same
+    assert env.sim.stops[S].quantity == D(2)
+    assert not env.manager.blocks
+
+
 def test_a_full_exit_is_reduce_only_realizes_pnl_and_removes_the_exchange_stop(
     tmp_path: Path,
 ) -> None:

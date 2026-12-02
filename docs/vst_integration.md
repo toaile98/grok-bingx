@@ -37,6 +37,7 @@ nowhere in `src/`, and that nothing inside the package turns writes on.
 | `cancelReplace` of a stop | cancelled the old stop and created a new one (new order id); two moves in a row worked | `replace_stop` uses it and confirms by reading the open orders |
 | `cancelReplace` with a stale order id | refused (code `109400`, "order not exist") and **nothing was placed** | `STOP_ON_FAILURE` does what the docs say. Note `109400` also makes the HTTP layer re-sync the clock and retry once, so the call is seen twice |
 | Stop on the wrong side of the market | refused, code `110411` "Stop Loss price should be lower than the current price" | The exchange stop cannot be placed once the price already crossed it; the virtual stops must close the position |
+| Does a `closePosition` stop resize with the position? | **No.** `origQty` stays what it was when placed, when the position grows and when it shrinks. The open-order row does echo `closePosition: "true"` | The Order Manager compares the stop quantity and replaces the stop when it differs from the net position |
 | Stop identification | stops cannot carry a client order id; the open-order row has `type=STOP_MARKET`, `side=SELL`, `positionSide=LONG`, `stopPrice` as a string | `get_stop` reads open orders, `STOP_MARKET` only |
 | Position rows in One-way mode | `positionSide` `LONG` or `SHORT`, `positionAmt` positive, `onlyOnePosition=true` | Net = signed sum; `BOTH` with a signed amount is also understood |
 | Order id | large integer (`2128112757325697024`), only `orderId` is returned in queries | Kept as a string |
@@ -77,11 +78,14 @@ A POST or DELETE is never retried by the HTTP layer. Reads are retried with back
    cannot be fired on purpose without waiting for a real move. `pop_stop_fill` reads the stop order by
    id and expects `status=FILLED`, `executedQty`, `avgPrice`, `commission` and `updateTime`; this is
    unverified. If the shape differs the symbol stays blocked and the position needs an operator.
-2. **Does a `closePosition` stop follow the position when it grows?** The stop is placed with the
-   quantity of the position at that moment, and the Order Manager replaces a stop only when its price
-   changes. If the exchange honours `quantity` instead of the whole position, a position that grows
-   after the stop was placed would be partly unprotected. A cheap non-firing check exists: hold one lot,
-   place the stop, buy a second lot, and read the stop's `origQty` from the open orders. Not run yet.
+2. **Does a `closePosition` stop follow the position when it grows?** ANSWERED, NO (end-to-end run 1,
+   `docs/evidence/e2e_run1_stop_does_not_follow.json`): after a second lot was bought the stop still
+   showed `origQty` 0.0002 for a 0.0004 position, and it stayed 0.0004 after the position shrank to
+   0.0002. The Order Manager used to replace a stop only when its price changed, so half of the
+   position was unprotected. Fixed: `ExchangeStop` now carries `quantity` (not part of identity),
+   `target_exchange_stop` sets it to the whole net position, `plan_stop_update` returns REPLACE when
+   the price matches but the quantity does not, and `replace_stop` refuses a result whose quantity is
+   not the position. Whether the fix works on VST is checked by end-to-end run 2.
 3. **Reduce-only with no position.** Not tested (the simulator refuses, VST is unknown). The contract
    test only requires that the position stays flat.
 4. **Fills of a market order arriving in several parts.** Every observed market order filled at once.

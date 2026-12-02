@@ -234,8 +234,14 @@ class BingXVSTGateway:
         except (BingXAPIError, httpx.HTTPError, TradingViolationError) as exc:
             failure = exc
         after = self._stop_rows(new.symbol)  # unreadable -> GatewayTimeoutError, stop is blocked
-        if len(after) == 1 and _stop_from_row(new.symbol, after[0]) == new:
+        landed = _stop_from_row(new.symbol, after[0]) if len(after) == 1 else None
+        if landed is not None and landed == new:
             self._remember_stop(new.symbol, after[0])
+            if landed.quantity not in (None, quantity):
+                raise GatewayRejectedError(
+                    f"stop replaced at the right price but covering {landed.quantity}, "
+                    f"not the position {quantity}"
+                )
             return
         if len(after) == 1 and _stop_from_row(old.symbol, after[0]) == old:
             self._remember_stop(old.symbol, after[0])
@@ -345,4 +351,6 @@ def _stop_from_row(symbol: str, row: Mapping[str, Any]) -> ExchangeStop:
     price = _decimal(row.get("stopPrice"))
     if price <= 0:
         raise GatewayRejectedError("stop order without a trigger price")
-    return ExchangeStop(symbol, "LONG" if side == "SELL" else "SHORT", price)
+    raw_quantity = row.get("origQty")
+    quantity = None if raw_quantity in (None, "") else _decimal(raw_quantity)
+    return ExchangeStop(symbol, "LONG" if side == "SELL" else "SHORT", price, quantity)

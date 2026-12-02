@@ -11,9 +11,9 @@ Risk Engine sizes about 0.0002 BTC per bot; the script refuses more than 0.0005 
  1. reconcile an empty ledger with the exchange (must agree);
  2. bot A enters long  -> one market order, exchange stop placed;
  3. bot B enters long with the SAME stop -> the net position grows, the stop price does not change.
-    The script then reads the stop's quantity from the open orders and compares it with the
-    position (docs/vst_integration.md, open item 2: does a closePosition stop follow a growing
-    position?). The answer is recorded, it is not assumed;
+    The script reads the stop's quantity from the open orders and compares it with the position
+    (docs/vst_integration.md, open item 2). Run 1 showed that VST does not resize the stop, so the
+    Order Manager must; this step checks that it does;
  4. both bots tighten their stop -> the Order Manager moves the exchange stop (cancelReplace);
  5. bot A exits (partial for the exchange, reduce-only), the stop is read again;
  6. bot B exits -> the exchange is flat and the stop is cancelled;
@@ -239,18 +239,18 @@ class Run:
             stop_qty = Decimal(str(view["stops"][0]["origQty"]))
             follows = stop_qty == view["net"]
             self.note(
-                "OPEN_ITEM_2_stop_follows_growth",
+                "stop_quantity_after_growth",
                 stop_quantity=stop_qty,
                 position=view["net"],
                 follows=follows,
                 closePosition=view["stops"][0]["closePosition"],
             )
-            # Informational: either answer is a finding. If it does not follow, the Order Manager
-            # must re-place the stop when the position grows (a fix for Sprint 10).
-            print(
-                "  FINDING  the stop "
-                + ("FOLLOWS the position" if follows else "DOES NOT follow the position")
-                + f" (stop quantity {stop_qty}, position {view['net']})"
+            # Run 1 on VST (docs/evidence/e2e_run1_*.json): the exchange does NOT resize a
+            # closePosition stop when the position grows, so the Order Manager has to.
+            self.check(
+                "B: the stop covers the whole position (resized by the Order Manager)",
+                follows,
+                f"stop {stop_qty}, position {view['net']}",
             )
 
     def step_tighten_stops(self) -> None:
@@ -297,6 +297,11 @@ class Run:
                 "stop_quantity_after_partial_exit",
                 stop_quantity=view["stops"][0]["origQty"],
                 position=view["net"],
+            )
+            self.check(
+                "exit A: the stop covers exactly B's position",
+                Decimal(str(view["stops"][0]["origQty"])) == view["net"],
+                f"stop {view['stops'][0]['origQty']}, position {view['net']}",
             )
 
     def step_exit_b(self) -> None:

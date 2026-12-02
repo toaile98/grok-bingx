@@ -1,0 +1,304 @@
+{
+  "symbol": "BTC-USDT",
+  "flat": true,
+  "completed": true,
+  "observations": [
+    {
+      "step": "reconcile_start",
+      "at_ms": 1796222220169,
+      "ok": true,
+      "differences": {}
+    },
+    {
+      "step": "enter_a",
+      "at_ms": 1796222223107,
+      "client_order_id": "hf-1796222220253-00001",
+      "state": "FILLED",
+      "reasons": [],
+      "blocks": {}
+    },
+    {
+      "step": "after_enter_a",
+      "at_ms": 1796222224064,
+      "ledger_net": "0.0002",
+      "exchange": {
+        "net": "0.0002",
+        "stops": [
+          {
+            "id": "2128136365677305856",
+            "side": "SELL",
+            "stopPrice": "57649.5",
+            "origQty": "0.0002",
+            "closePosition": "true"
+          }
+        ],
+        "other_open_orders": 0
+      }
+    },
+    {
+      "step": "order_a",
+      "at_ms": 1796222224065,
+      "filled": "0.0002",
+      "avg_price": "59455.0",
+      "fee": "0.005946"
+    },
+    {
+      "step": "enter_b",
+      "at_ms": 1796222225693,
+      "client_order_id": "hf-1796222224150-00002",
+      "state": "FILLED",
+      "reasons": [],
+      "blocks": {}
+    },
+    {
+      "step": "after_enter_b",
+      "at_ms": 1796222226611,
+      "ledger_net": "0.0004",
+      "exchange": {
+        "net": "0.0004",
+        "stops": [
+          {
+            "id": "2128136365677305856",
+            "side": "SELL",
+            "stopPrice": "57649.5",
+            "origQty": "0.0002",
+            "closePosition": "true"
+          }
+        ],
+        "other_open_orders": 0
+      }
+    },
+    {
+      "step": "OPEN_ITEM_2_stop_follows_growth",
+      "at_ms": 1796222226612,
+      "stop_quantity": "0.0002",
+      "position": "0.0004",
+      "follows": false,
+      "closePosition": "true"
+    },
+    {
+      "step": "after_stop_move",
+      "at_ms": 1796222230125,
+      "new_stop": "58544.8",
+      "exchange": {
+        "net": "0.0004",
+        "stops": [
+          {
+            "id": "2128136388880195584",
+            "side": "SELL",
+            "stopPrice": "58544.8",
+            "origQty": "0.0004",
+            "closePosition": "true"
+          }
+        ],
+        "other_open_orders": 0
+      },
+      "blocks": {}
+    },
+    {
+      "step": "exit_a",
+      "at_ms": 1796222231749,
+      "client_order_id": "hf-1796222230267-00003",
+      "state": "FILLED",
+      "reasons": [],
+      "blocks": {}
+    },
+    {
+      "step": "after_exit_a",
+      "at_ms": 1796222232637,
+      "ledger_net": "0.0002",
+      "exchange": {
+        "net": "0.0002",
+        "stops": [
+          {
+            "id": "2128136388880195584",
+            "side": "SELL",
+            "stopPrice": "58544.8",
+            "origQty": "0.0004",
+            "closePosition": "true"
+          }
+        ],
+        "other_open_orders": 0
+      }
+    },
+    {
+      "step": "stop_quantity_after_partial_exit",
+      "at_ms": 1796222232637,
+      "stop_quantity": "0.0004",
+      "position": "0.0002"
+    },
+    {
+      "step": "exit_b",
+      "at_ms": 1796222234085,
+      "client_order_id": "hf-1796222232718-00004",
+      "state": "FILLED",
+      "reasons": [],
+      "blocks": {}
+    },
+    {
+      "step": "after_exit_b",
+      "at_ms": 1796222235074,
+      "exchange": {
+        "net": "0",
+        "stops": [],
+        "other_open_orders": 0
+      }
+    },
+    {
+      "step": "reconcile_end",
+      "at_ms": 1796222236133,
+      "ok": true,
+      "differences": {}
+    },
+    {
+      "step": "cleanup",
+      "at_ms": 1796222237135,
+      "closed_with_reduce_only": 0,
+      "stops_cancelled": 0,
+      "flat": true
+    },
+    {
+      "step": "books_demo_a",
+      "at_ms": 1796222237149,
+      "realized_pnl": "-0.00066",
+      "fees": "0.011891",
+      "equity": "49.987449"
+    },
+    {
+      "step": "books_demo_b",
+      "at_ms": 1796222237149,
+      "realized_pnl": "0.00224",
+      "fees": "0.011889",
+      "equity": "49.990351"
+    }
+  ],
+  "checks": [
+    {
+      "name": "A: exchange position equals ledger",
+      "passed": true,
+      "detail": "0.0002"
+    },
+    {
+      "name": "A: exactly one exchange stop",
+      "passed": true,
+      "detail": "[{'id': '2128136365677305856', 'side': 'SELL', 'stopPrice': '57649.5', 'origQty': '0.0002', 'closePosition': 'true'}]"
+    },
+    {
+      "name": "A: exchange stop price is A's stop",
+      "passed": true,
+      "detail": "57649.5 vs 57649.5"
+    },
+    {
+      "name": "B: exchange position equals ledger",
+      "passed": true,
+      "detail": "0.0004"
+    },
+    {
+      "name": "B: still exactly one exchange stop",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "stop move: no block",
+      "passed": true,
+      "detail": "{}"
+    },
+    {
+      "name": "stop move: exactly one stop",
+      "passed": true,
+      "detail": "[{'id': '2128136388880195584', 'side': 'SELL', 'stopPrice': '58544.8', 'origQty': '0.0004', 'closePosition': 'true'}]"
+    },
+    {
+      "name": "stop move: price is the new one",
+      "passed": true,
+      "detail": "58544.8 vs 58544.8"
+    },
+    {
+      "name": "stop move: quantity equals the whole position",
+      "passed": true,
+      "detail": "0.0004 vs 0.0004"
+    },
+    {
+      "name": "exit A: exchange position equals ledger",
+      "passed": true,
+      "detail": "0.0002"
+    },
+    {
+      "name": "exit A: a stop still protects B",
+      "passed": true,
+      "detail": "[{'id': '2128136388880195584', 'side': 'SELL', 'stopPrice': '58544.8', 'origQty': '0.0004', 'closePosition': 'true'}]"
+    },
+    {
+      "name": "exit B: exchange is flat",
+      "passed": true,
+      "detail": "0"
+    },
+    {
+      "name": "exit B: no stop left",
+      "passed": true,
+      "detail": "[]"
+    },
+    {
+      "name": "exit B: no other open order",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "final reconcile agrees",
+      "passed": true,
+      "detail": "{}"
+    },
+    {
+      "name": "every order ended FILLED",
+      "passed": true,
+      "detail": "enter_a=FILLED, enter_b=FILLED, exit_a=FILLED, exit_b=FILLED"
+    },
+    {
+      "name": "no unresolved order in the store",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "no block left",
+      "passed": true,
+      "detail": "{}"
+    },
+    {
+      "name": "ledger is flat",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "fees in the store equal fees in the ledger",
+      "passed": true,
+      "detail": "0.023780 vs 0.023780"
+    },
+    {
+      "name": "a ledger rebuilt from the store gives the same equity",
+      "passed": true,
+      "detail": ""
+    }
+  ],
+  "orders": [
+    {
+      "step": "enter_a",
+      "client_order_id": "hf-1796222220253-00001",
+      "state": "FILLED"
+    },
+    {
+      "step": "enter_b",
+      "client_order_id": "hf-1796222224150-00002",
+      "state": "FILLED"
+    },
+    {
+      "step": "exit_a",
+      "client_order_id": "hf-1796222230267-00003",
+      "state": "FILLED"
+    },
+    {
+      "step": "exit_b",
+      "client_order_id": "hf-1796222232718-00004",
+      "state": "FILLED"
+    }
+  ]
+}

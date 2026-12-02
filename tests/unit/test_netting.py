@@ -129,7 +129,7 @@ def test_no_exchange_stop_when_flat_and_stop_follows_composition() -> None:
     assert target_exchange_stop(ledger, S) is None
 
 
-def test_stop_update_plan_places_before_cancelling() -> None:
+def test_stop_update_plan_chooses_none_place_cancel_or_replace() -> None:
     old = ExchangeStop(S, "LONG", D(90))
     new = ExchangeStop(S, "LONG", D(94))
     assert plan_stop_update(S, old, old).kind == "NONE"
@@ -137,6 +137,22 @@ def test_stop_update_plan_places_before_cancelling() -> None:
     assert plan_stop_update(S, None, new).kind == "PLACE"
     assert plan_stop_update(S, old, None).kind == "CANCEL"
     assert plan_stop_update(S, old, new).kind == "REPLACE"
+
+
+def test_the_target_stop_covers_the_whole_net_position() -> None:
+    target = target_exchange_stop(book(), S)
+    assert target is not None and target.quantity == D(4)  # 3 + 2 - 1
+
+
+def test_a_stop_at_the_right_price_but_the_wrong_quantity_is_replaced() -> None:
+    small = ExchangeStop(S, "LONG", D(90), D(2))
+    whole = ExchangeStop(S, "LONG", D(90), D(4))
+    assert small == whole  # quantity is not part of identity
+    assert plan_stop_update(S, small, whole).kind == "REPLACE"
+    assert plan_stop_update(S, whole, small).kind == "REPLACE"  # the position shrank
+    assert plan_stop_update(S, whole, whole).kind == "NONE"
+    # an unknown quantity (a gateway that cannot read it) never forces a replace by itself
+    assert plan_stop_update(S, ExchangeStop(S, "LONG", D(90)), whole).kind == "NONE"
 
 
 def test_triggered_exchange_stop_flattens_every_bot_and_splits_the_fee() -> None:

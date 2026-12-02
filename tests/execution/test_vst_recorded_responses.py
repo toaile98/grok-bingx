@@ -26,7 +26,7 @@ EVIDENCE = Path(__file__).resolve().parents[2] / "docs" / "evidence"
 
 
 def recorded(name: str) -> dict[str, Any]:
-    for file in sorted(EVIDENCE.glob("*.json")):
+    for file in sorted(EVIDENCE.glob("orders*.json")):
         for step in json.loads(file.read_text(encoding="utf-8"))["steps"]:
             if step["step"] == name:
                 return dict(step)

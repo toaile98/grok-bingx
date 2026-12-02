@@ -84,8 +84,12 @@ def test_the_whole_script_completes_and_every_check_passes(
     assert failed == []
     assert fake.positions.get(SYMBOL, D(0)) == 0
     assert not [o for o in fake.orders.values() if o.type == "STOP_MARKET" and o.status == "NEW"]
-    # the open item the live run exists to answer is recorded as an observation either way
-    assert any(o["step"] == "OPEN_ITEM_2_stop_follows_growth" for o in run.observations)
+    # the fake, like VST, does not resize a stop by itself: the Order Manager has to do it
+    growth = next(o for o in run.observations if o["step"] == "stop_quantity_after_growth")
+    assert growth["follows"] is True and growth["stop_quantity"] == growth["position"]
+    assert any(r[0] == "POST" and r[1].endswith("/cancelReplace") for r in fake.requests), (
+        "the stop must have been resized with cancelReplace"
+    )
 
 
 def test_the_script_never_sends_more_than_its_cap(

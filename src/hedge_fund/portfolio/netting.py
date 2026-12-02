@@ -7,7 +7,7 @@ decimals and the ledger, so the Order Manager (Sprint 7) can call it and tests c
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import ROUND_FLOOR, Decimal
 from typing import Literal
 
@@ -220,9 +220,18 @@ def allocate_net_fill(
 # --------------------------------------------------------------------- exchange stop (D-3)
 @dataclass(frozen=True)
 class ExchangeStop:
+    """The one exchange stop of a symbol.
+
+    ``quantity`` is the size the stop covers. It is NOT part of equality (a stop is "the same
+    stop" when symbol, side and price match), but ``plan_stop_update`` compares it when both
+    sides know it: on BingX VST a ``closePosition`` stop keeps the quantity it was placed with and
+    does not follow a position that grows (observed 2026-12-02, docs/evidence/e2e_run1_*.json).
+    """
+
     symbol: str
     position_side: Side  # side of the NET position the stop protects
     stop_price: Decimal
+    quantity: Decimal | None = field(default=None, compare=False)
 
 
 StopActionKind = Literal["NONE", "PLACE", "REPLACE", "CANCEL"]
@@ -245,7 +254,8 @@ def target_exchange_stop(ledger: PortfolioLedger, symbol: str) -> ExchangeStop |
     stops = [p.stop_price for p in ledger.positions_in(symbol) if p.side == side]
     if not stops:  # net is non-zero so some bot holds that side; guard anyway
         raise LedgerError(f"net position in {symbol} without a bot on the net side")
-    return ExchangeStop(symbol, side, min(stops) if side == "LONG" else max(stops))
+    price = min(stops) if side == "LONG" else max(stops)
+    return ExchangeStop(symbol, side, price, abs(net))
 
 
 def plan_stop_update(
@@ -255,7 +265,18 @@ def plan_stop_update(
 
     REPLACE means: move the stop in one step (the gateway's ``replace_stop``). A second stop beside
     the first may be refused by the exchange, so "place the new one, then cancel the old" is out.
+    A stop at the right price that covers the wrong quantity (the position grew or shrank since it
+    was placed) is replaced too: the exchange does not resize it by itself.
     """
+    if (
+        current is not None
+        and target is not None
+        and current == target
+        and current.quantity is not None
+        and target.quantity is not None
+        and current.quantity != target.quantity
+    ):
+        return StopAction("REPLACE", symbol, current, target)
     if current == target:
         kind: StopActionKind = "NONE"
     elif target is None:
