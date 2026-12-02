@@ -74,10 +74,14 @@ Done:
 - [x] Found: VST host `.pro` fallback in docs (decision D-1), VST min notional = 2 USDT for all
       contracts (corrects earlier estimate)
 
+Decided:
+- [x] D-1: `.pro` fallback OFF; allowlist stays `open-api-vst.bingx.com` only
+- [x] D-2: One-way position mode (`positionSide=BOTH`), queried at startup, never auto-switched
+
 Waiting on you:
 - [ ] Create a BingX **VST** API key (read-only first, IP whitelist if possible), store it only in
       local `.env`. Do not paste it into chat.
-- [ ] Decide D-1 (`.pro` fallback), D-2 (One-way vs Hedge), D-3 (per-bot stops), D-4 (VST balance)
+- [ ] Decide D-3 (per-bot stops, needed by Sprint 6), D-4 (VST balance source, plan: read once at init)
 
 Then (needs key):
 - [ ] Signed read-only: balance, positions, position mode, open orders, `tradingRules`

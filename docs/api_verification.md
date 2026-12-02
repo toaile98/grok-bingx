@@ -105,8 +105,8 @@ From S4 (TypeScript reference):
 
 | ID | Question | Recommendation | Owner |
 |---|---|---|---|
-| **D-1** | Allowlist `open-api-vst.bingx.pro` as a GET-only fallback? | Keep **off** until needed. If enabled: GET only, never for writes, same HTTPS/port rules, and a test proving writes never use `.pro`. Changing the guard requires explicit approval (plan 3, rule 13) | You |
-| **D-2** | Position mode: One-way or Hedge? | Use **One-way** (`dualSidePosition=false`, `positionSide=BOTH`). Simpler netting. Query at startup; never switch with positions or orders open | You (confirm after reading account state) |
+| **D-1** | Allowlist `open-api-vst.bingx.pro` as a GET-only fallback? | **DECIDED 2026-12-02: OFF.** Only `open-api-vst.bingx.com` is allowed. Enabling `.pro` later needs a new decision, GET-only, and a test proving writes never use it | Owner (decided) |
+| **D-2** | Position mode: One-way or Hedge? | **DECIDED 2026-12-02: One-way** (`dualSidePosition=false`, `positionSide=BOTH`). Still query the mode at startup and never switch with positions or orders open | Owner (decided) |
 | **D-3** | Per-bot stop-loss mechanism | Virtual stops enforced by the app, with exchange stop only on the aggregate net position. Needs the Sprint 6 design | You |
 | **D-4** | VST balance source | Read once via `/v3/user/balance` at init (plan 0.2). Operator uses the BingX UI to top up VST. The app never calls `getVst` | You |
 | **D-5** | Verify min notional on production and in `tradingRules` before any production-like sizing | Yes, read-only, in Sprint 2 with a key | Me, after key |
