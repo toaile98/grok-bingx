@@ -127,3 +127,5 @@ From S4 (TypeScript reference):
 - `tests/unit/test_bingx_rest.py`: fixture-based parsing and error tests, plus one live test skipped unless `HEDGE_FUND_LIVE_VST_TESTS=1`.
 
 - Funding history on VST (Sprint 4 finding): 30 days of BTC-USDT returned 51 settlements vs about 90 expected at 8h cadence, with a 320h hole. A 7-day window returned `data: null`. Client now treats `null` as an empty list. Funding in backtests is understated for VST data until this is resolved or flagged. Not a production signal.
+
+- Signed read-only check on VST (2026-12-02): balance, positions and position mode returned code 0; wrong secret gave 100001 and missing key gave 100413. Observations: VST balance asset VST with balance about 70,225 (not 10,000); one open ETH-USDT LONG 5.318 position; position mode reports dualSidePosition true (Hedge), while D-2 specifies One-way. Signing rules in section 6 are now verified against the server. Open-orders and tradingRules not yet checked. No orders were placed or changed.

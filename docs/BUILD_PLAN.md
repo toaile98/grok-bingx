@@ -78,14 +78,20 @@ Decided:
 - [x] D-1: `.pro` fallback OFF; allowlist stays `open-api-vst.bingx.com` only
 - [x] D-2: One-way position mode (`positionSide=BOTH`), queried at startup, never auto-switched
 
-Waiting on you:
-- [ ] Create a BingX **VST** API key (read-only first, IP whitelist if possible), store it only in
-      local `.env`. Do not paste it into chat.
-- [ ] Decide D-3 (per-bot stops, needed by Sprint 6), D-4 (VST balance source, plan: read once at init)
+Signed read-only (key in local `.env`, never printed; `scripts/verify_vst_signed.py`, 2026-12-02):
+- [x] Signing verified against the server: balance, positions, position mode return `code 0`
+- [x] Wrong secret -> `100001`, missing key -> `100413` (both as expected)
+- [x] Signed client `bingx_readonly_account.py`: GET-only, hardcoded 3-path allowlist, no write methods
 
-Then (needs key):
-- [ ] Signed read-only: balance, positions, position mode, open orders, `tradingRules`
-- [ ] Verify signing (wrong secret -> `100001`, missing key -> `100413`)
+Findings that block the next step (need your decision):
+- [ ] **Open position exists on the VST account:** ETH-USDT LONG 5.318 at avg 2441.72 (unrealized about -4110 VST at check time)
+- [ ] **Position mode is Hedge** (`dualSidePosition: true`), not the One-way mode chosen in D-2. Switching
+      is refused (`104103`) while positions are open
+- [ ] **VST balance is about 70,225**, not the 10,000 in `config/system.yaml`. Confirms D-4 must read the real balance at init
+
+Still to do:
+- [ ] Open orders and `tradingRules` (read-only; open-orders path not yet in the documented matrix)
+- [ ] Decide D-3 (per-bot stops, needed by Sprint 6), D-4 (VST balance source, plan: read once at init)
 - [ ] Test-order endpoint semantics on VST (no real order)
 
 ## Sprint 3 - Market data (done)
