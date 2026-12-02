@@ -1,0 +1,10 @@
+# NOTE: there is intentionally no base_url / host setting here.
+# The BingX VST host is hardcoded and allowlisted in
+# src/hedge_fund/exchange/environment_guard.py and cannot be configured.
+exchange_demo:
+  name: bingx
+  environment: vst
+  market: usdt_m_perpetual
+  position_mode: unverified   # must be verified in Sprint 2 (one_way | hedge)
+  rate_limit:
+    requests_per_second: 5    # provisional; verify against BingX docs in Sprint 2

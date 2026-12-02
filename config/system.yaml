@@ -1,0 +1,38 @@
+system:
+  name: grok-bingx-hedge-fund
+  environment: demo
+  timezone: Asia/Ho_Chi_Minh
+
+exchange:
+  name: bingx
+  market: usdt_m_perpetual
+  adapter: bingx_vst
+  account_model: single_account_multi_strategy
+
+portfolio:
+  accounting_currency: VUSDT
+  # Total virtual capital = USDT-M Futures balance of the VST account,
+  # read once at initialization and then frozen (see plan section 0.2).
+  initial_virtual_equity: auto_from_vst_futures_balance
+  paper_initial_equity: 10000   # fallback only for paper/backtest without exchange
+  allocation:                   # shares must sum to 1.0
+    trend_rider: 0.20
+    dip_buyer: 0.20
+    funding_hunter: 0.20
+    squeeze_breaker: 0.20
+    rotator: 0.20
+  allow_cross_bot_borrowing: false
+  auto_rebalance: false
+
+execution:
+  mode: paper
+  allow_live_trading: false
+  require_risk_approval: true
+  reject_unknown_exchange_state: true
+
+bots:
+  - trend_rider
+  - dip_buyer
+  - funding_hunter
+  - squeeze_breaker
+  - rotator

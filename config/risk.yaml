@@ -1,0 +1,28 @@
+# Provisional TEST parameters, not validated risk recommendations.
+# Do not enable VST order submission until denominators, exposure definitions
+# and safety tests are approved (plan section 6).
+risk:
+  basis: virtual_account_equity
+  risk_per_trade: 0.01              # risk budget, 1% of virtual account equity
+  risk_per_trade_config_max: 0.05   # ceiling for any configured value (5%)
+  max_loss_multiple: 2.0            # max realized loss = 200% of risk budget
+  hard_max_risk_per_trade: 0.10     # absolute guard: 5% budget x 2.0
+  max_leverage: 10                  # test cap; actual leverage derived from sizing
+  max_positions_per_bot: 2
+  require_stop_loss: true
+  allow_martingale: false
+  allow_averaging_down: false
+  allow_widening_stop: false
+
+  portfolio:
+    daily_loss_limit: 0.03
+    bot_drawdown_limit: 0.08
+    portfolio_drawdown_kill_switch: 0.15
+    max_gross_exposure: 5.0         # gross notional / portfolio equity (500%)
+    max_net_exposure: 3.0           # net notional / portfolio equity (300%)
+    max_symbol_concentration: 2.0   # per-symbol notional / portfolio equity
+
+execution:
+  reject_if_exchange_state_unknown: true
+  reject_if_risk_service_unavailable: true
+  reject_if_minimum_order_exceeds_risk: true

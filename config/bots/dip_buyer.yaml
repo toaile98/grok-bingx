@@ -1,0 +1,6 @@
+# Placeholder. Parameters require a reviewed spec in docs/strategies/dip_buyer.md
+strategy_id: dip_buyer
+name: Dip Buyer
+version: 0.0.0
+enabled: false
+timeframe: 1h

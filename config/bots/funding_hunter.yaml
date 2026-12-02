@@ -1,0 +1,6 @@
+# Placeholder. Parameters require a reviewed spec in docs/strategies/funding_hunter.md
+strategy_id: funding_hunter
+name: Funding Hunter
+version: 0.0.0
+enabled: false
+timeframe: 1h

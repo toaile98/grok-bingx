@@ -1,0 +1,6 @@
+# Placeholder. Parameters require a reviewed spec in docs/strategies/trend_rider.md
+strategy_id: trend_rider
+name: Trend Rider
+version: 0.0.0
+enabled: false
+timeframe: 4h

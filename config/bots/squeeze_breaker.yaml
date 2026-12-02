@@ -1,0 +1,6 @@
+# Placeholder. Parameters require a reviewed spec in docs/strategies/squeeze_breaker.md
+strategy_id: squeeze_breaker
+name: Squeeze Breaker
+version: 0.0.0
+enabled: false
+timeframe: 1h

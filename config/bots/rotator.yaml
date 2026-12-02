@@ -1,0 +1,6 @@
+# Placeholder. Parameters require a reviewed spec in docs/strategies/rotator.md
+strategy_id: rotator
+name: Rotator
+version: 0.0.0
+enabled: false
+timeframe: 1d
