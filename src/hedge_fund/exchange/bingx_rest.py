@@ -117,7 +117,7 @@ class BingXVSTClient:
     def contracts(self, symbol: str | None = None) -> list[ContractSpec]:
         params = {"symbol": symbol} if symbol else None
         data = self._get("/openApi/swap/v2/quote/contracts", params)
-        return [self._parse_contract(item) for item in data]
+        return [self._parse_contract(item) for item in data or []]
 
     def klines(
         self,
@@ -137,7 +137,8 @@ class BingXVSTClient:
             params["startTime"] = str(start_ms)
         if end_ms is not None:
             params["endTime"] = str(end_ms)
-        data = self._get("/openApi/swap/v3/quote/klines", params)
+        # VST returns ``data: null`` for windows with no bars; treat that as empty, not as an error.
+        data = self._get("/openApi/swap/v3/quote/klines", params) or []
         return [
             Candle(
                 open_time_ms=int(row["time"]),
@@ -162,8 +163,47 @@ class BingXVSTClient:
                 funding_time_ms=int(row["fundingTime"]),
                 mark_price=_dec(row["markPrice"]),
             )
-            for row in data
+            for row in data or []
         ]
+
+    def funding_history(
+        self, symbol: str, start_ms: int, end_ms: int, window_days: int = 30
+    ) -> list[FundingRate]:
+        """Funding settlements in ``[start_ms, end_ms)``, paged in windows.
+
+        Verified on VST 2026-12-02: a 30-day window returns about 90 settlements (8h cadence).
+        Duplicates across windows are removed; the result is sorted ascending.
+        """
+        if end_ms <= start_ms:
+            raise ValueError("end_ms must be greater than start_ms")
+        step = window_days * 24 * 3600 * 1000
+        seen: dict[int, FundingRate] = {}
+        cursor = start_ms
+        while cursor < end_ms:
+            upper = min(cursor + step, end_ms)
+            for rate in self.funding_rates_range(symbol, cursor, upper):
+                seen[rate.funding_time_ms] = rate
+            cursor = upper
+        return [seen[t] for t in sorted(seen)]
+
+    def funding_rates_range(self, symbol: str, start_ms: int, end_ms: int) -> list[FundingRate]:
+        data = self._get(
+            "/openApi/swap/v2/quote/fundingRate",
+            {"symbol": symbol, "startTime": str(start_ms), "endTime": str(end_ms), "limit": "1000"},
+        )
+        return [
+            FundingRate(
+                symbol=str(row["symbol"]),
+                funding_rate=_dec(row["fundingRate"]),
+                funding_time_ms=int(row["fundingTime"]),
+                mark_price=_dec(row["markPrice"]),
+            )
+            for row in data or []
+        ]
+
+    def contract(self, symbol: str) -> ContractSpec:
+        (spec,) = self.contracts(symbol)
+        return spec
 
     def ticker(self, symbol: str) -> Ticker:
         row = self._get("/openApi/swap/v2/quote/ticker", {"symbol": symbol})

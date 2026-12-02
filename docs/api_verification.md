@@ -125,3 +125,5 @@ From S4 (TypeScript reference):
 - `src/hedge_fund/exchange/environment_guard.py`: exposes `VST_PRIMARY_BASE_URL`. Allowlist unchanged (`.com` only).
 - `tests/fixtures/bingx_vst/`: 5 real VST responses used as fixtures.
 - `tests/unit/test_bingx_rest.py`: fixture-based parsing and error tests, plus one live test skipped unless `HEDGE_FUND_LIVE_VST_TESTS=1`.
+
+- Funding history on VST (Sprint 4 finding): 30 days of BTC-USDT returned 51 settlements vs about 90 expected at 8h cadence, with a 320h hole. A 7-day window returned `data: null`. Client now treats `null` as an empty list. Funding in backtests is understated for VST data until this is resolved or flagged. Not a production signal.

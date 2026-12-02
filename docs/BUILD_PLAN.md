@@ -104,10 +104,28 @@ Not yet built (scoped out of Sprint 3):
   `0002`. The client already reads funding rates.
 - Open-interest history and multi-symbol universe scanning (needed for Rotator, Sprint 8).
 
-## Sprint 4 outline
+## Sprint 4 - Backtesting engine (done)
 
-- Backtest engine with fees, slippage, funding, precision, no look-ahead; metrics
-  (net PnL, PF, expectancy, Sharpe/Sortino, max DD); walk-forward; benchmark strategies.
+- [x] Engine (`backtesting/engine.py`): intent at bar i close, fill at bar i+1 open with adverse slippage;
+      strategy sees only closed bars; stops on high/low with gap-through fills at open; warm-up bars never trade
+- [x] Funding applied at bar open while held (longs pay positive rate); fees and funding in net PnL
+- [x] Position sizing from risk budget (`risk/position_sizing.py`), shared with the future order path
+- [x] Exchange precision: lot step rounded down, min quantity and min notional (2 USDT on VST) enforced
+- [x] Metrics (`backtesting/metrics.py`): net PnL, profit factor, expectancy, win rate, max DD, Sharpe/Sortino as diagnostics only
+- [x] Walk-forward (`backtesting/walk_forward.py`): contiguous out-of-sample folds, fresh strategy and capital per fold, buy-and-hold benchmark
+- [x] Reference strategy `SmaCrossReference` (engine check only, not a bot, untuned)
+- [x] CLI `scripts/run_backtest.py`; reports funding coverage and warns when VST funding history is incomplete
+- [x] Tests: timing, look-ahead, stop and gap fills, fee/PnL reconciliation, funding signs, sizing, metrics, walk-forward
+- [x] `ruff`, `mypy --strict`, pytest all green (123 passed, 1 live test skipped)
+
+Findings from the first real run (BTC-USDT 1h, 720 bars, 4 folds):
+- VST funding history is incomplete: 51 settlements in 30 days vs about 90 expected at 8h cadence.
+  A 320h hole exists, and a 7-day window returns `data: null`. Funding cost in backtests is therefore
+  understated for VST data. Fix or flag before any funding-sensitive conclusion (Funding Hunter, Sprint 8).
+- Reference strategy: 17 trades, median fold net return -0.27%, 50% profitable folds. This is an engine
+  check on fixed parameters, not evidence for any bot.
+- Bugs fixed in this sprint: `walk_forward` read a `time_ms` attribute the REST model does not have
+  (the script now converts `FundingRate` to `FundingEvent` at the boundary); VST `data: null` is now an empty list.
 
 ## Working rules
 

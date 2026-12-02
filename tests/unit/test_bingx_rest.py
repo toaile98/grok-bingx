@@ -107,3 +107,11 @@ def test_live_vst_public_endpoints() -> None:
         (btc,) = client.contracts("BTC-USDT")
         assert btc.currency == "USDT"
         assert client.klines("BTC-USDT", "1h", limit=2)
+
+
+def test_empty_window_null_data_is_empty_list_not_crash() -> None:
+    # Observed on VST 2026-12-02: a window with no settlements returns {"code":0,"data":null}.
+    null_body = {"code": 0, "msg": "", "data": None}
+    client, _ = _client_for({"/openApi/swap/v2/quote/fundingRate": null_body})
+    assert client.funding_rates_range("BTC-USDT", 1, 2) == []
+    assert client.funding_history("BTC-USDT", 0, 3600_000) == []
