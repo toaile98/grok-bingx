@@ -88,6 +88,17 @@ A POST or DELETE is never retried by the HTTP layer. Reads are retried with back
    Partial fills are exercised only in the simulator and the fake.
 5. **Rate limits under load.** Not exercised: the run places a handful of orders with a 0.5 s spacing.
 
+## 6a. End-to-end run of the Order Manager on VST
+
+`scripts/vst_e2e_demo.py` runs the real Order Manager, Risk Engine and ledger over the VST gateway
+with two virtual bots (50 VST each, so about 0.0002 BTC per entry; hard cap 0.0005 BTC per bot).
+Steps: reconcile an empty book, bot A enters, bot B enters with the same stop (reads the stop's
+quantity: this answers open item 2), both tighten the stop (`cancelReplace`), A exits, B exits,
+reconcile, then compare exchange, ledger, order store and a ledger rebuilt from the store. Without
+`--i-approve-vst-demo-orders` it is read-only (preflight, sizing, empty-book reconcile). The same
+steps run offline against the fake in `tests/execution/test_e2e_script.py`, including the abort and
+clean-up paths. Its live result is recorded in `docs/evidence/` after the run.
+
 ## 6. Running the verification again
 
 ```

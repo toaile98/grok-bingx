@@ -253,7 +253,8 @@ def plan_stop_update(
 ) -> StopAction:
     """What the Order Manager must do.
 
-    REPLACE means: place the new stop first, then cancel the old one.
+    REPLACE means: move the stop in one step (the gateway's ``replace_stop``). A second stop beside
+    the first may be refused by the exchange, so "place the new one, then cancel the old" is out.
     """
     if current == target:
         kind: StopActionKind = "NONE"
