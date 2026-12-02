@@ -22,8 +22,8 @@ tests before trust, one strategy end-to-end before the other four.
 | Decision | Needed by | Notes |
 |---|---|---|
 | One-way vs Hedge position mode | Sprint 2 | Affects SL/TP, reduce-only and netting. Verify on VST. |
-| ~~Per-bot stop-loss mechanism~~ **Decided (D-3)**: virtual stops per bot + exchange stop on the net position | Sprint 6 designs the details | One exchange position per symbol cannot hold separate per-bot stops. |
-| Fill allocation + internal netting price/fee/funding rules | Sprint 6 | Write `docs/account_model.md` first. |
+| ~~Per-bot stop-loss mechanism~~ **Decided (D-3)**: virtual stops per bot + exchange stop on the net position | **Specified in Sprint 6** (`docs/account_model.md` section 4) | Exchange stop = widest same-side virtual stop; place-then-cancel; a triggered exchange stop flattens and pauses every bot in that symbol. |
+| ~~Fill allocation + internal netting price/fee/funding rules~~ | **Specified in Sprint 6** (`docs/account_model.md` section 3) | Internal crosses fill at reference price with adverse slippage and taker fee; external fills split proportionally; residual tracked. Operator review of these rules still welcome. |
 | Kill-switch default policy for existing positions | Sprint 10 | Proposal: block entries, keep positions + protective stops, manual review. |
 | Funding Hunter: perp-only (directional) vs delta-neutral | Sprint 8 | Perp-only is not true funding arbitrage. |
 | Symbol universe + eligible-asset rules | Sprint 3 | Needed for Rotator and survivorship-bias control. |
@@ -37,7 +37,7 @@ tests before trust, one strategy end-to-end before the other four.
 | 3 | Market data | **Done** (validation, storage, freshness, CLI; backed by live VST data) |
 | 4 | Backtesting engine | **Done** |
 | 5 | Trend Rider | **Implemented; v0.1.0 FAILED pre-registered acceptance (4/8)**, bot stays disabled; see below |
-| 6 | Portfolio + Risk | Not started |
+| 6 | Portfolio + Risk | **Done** (design `docs/account_model.md`; ledger, netting, exchange-stop rule, Risk Engine, kill switch state) |
 | 7 | Order Manager | Not started |
 | 8 | Remaining strategies (one at a time) | Not started |
 | 9 | VST integration | Not started |
@@ -154,6 +154,22 @@ No tuning was done after seeing the result. The honest reading: this configurati
 on this data. Options for the operator (not decided): keep v0.1.0 disabled and move on to Sprints 6-7 (the risk
 and order layers do not depend on it); or write a v0.2.0 spec and evaluate it on data not used here.
 Trend Rider must not be enabled on VST until some spec version passes.
+
+## Sprint 6 - Portfolio + Risk (done)
+
+- [x] `docs/account_model.md`: virtual accounts, netting, fill allocation, fee/funding rules, exchange stop rule, Risk Engine check order
+- [x] `portfolio/ledger.py`: virtual accounts and positions, partial fills, pro-rata trade close, funding per bot, stops tighten-only, missing mark fails closed
+- [x] `portfolio/netting.py`: cumulative proportional fill allocation (floor to lot step, remainder to largest, ties by id), internal crosses with adverse slippage, system residual, exchange stop target and place-then-cancel plan, triggered-stop flatten, ledger-vs-exchange reconciliation check
+- [x] `risk/state.py`: kill switch, bot pause, daily-loss halt (ends next UTC day), drawdown high-water marks, max-loss event, exchange-stop event, manual resume only (operator and reason required)
+- [x] `risk/engine.py`: `evaluate_entry` (system state, stop, position limits, sizing, bot leverage, portfolio gross/net/symbol caps with quantity reduction) and reduce-only `evaluate_exit`; every decision lists all checks; any error rejects
+- [x] Tests: 47 new (ledger, netting incl. full-fill invariant and cash reconciliation, risk engine incl. daily halt, kill switch, resume); suite 246 passed, ruff and mypy --strict clean
+
+Not done, by design (see `account_model.md` section 6): exchange margin/available-balance pre-check (Sprint 7/9), funding buffer in
+sizing cost, correlation limits, ledger persistence and restart reconstruction (Sprint 7).
+
+Review points for the operator: (1) exposure caps use gross notional per symbol, so two bots holding opposite sides still count in full;
+(2) a triggered exchange stop flattens every bot in that symbol, including bots on the opposite side; (3) exits are never blocked by the
+kill switch or a pause.
 
 ## Working rules
 
