@@ -81,10 +81,11 @@ class ExchangeGateway(Protocol):
     def place_stop(self, stop: ExchangeStop) -> None: ...
 
     def replace_stop(self, old: ExchangeStop, new: ExchangeStop) -> None:
-        """Place ``new`` first and cancel ``old`` only afterwards.
+        """Move the stop from ``old`` to ``new`` without a window in which none exists.
 
-        If anything fails the old stop must still be in force. The position is never unprotected
-        in between (docs/account_model.md section 4).
+        If the move does not happen the old stop must still be in force, and the method raises.
+        An implementation that cannot guarantee that must raise and leave the truth readable
+        through ``get_stop`` (docs/account_model.md section 4).
         """
         ...
 

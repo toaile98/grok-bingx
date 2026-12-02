@@ -104,9 +104,10 @@ block exists. Every run is stored in `reconciliation_runs`.
 ## 7. Exchange stop (D-3)
 
 `sync_exchange_stop(symbol)` computes the target (widest same-side virtual stop), reads the stop from the
-exchange, and acts: place, replace, cancel, or nothing. `replace_stop` is the gateway's job and must place
-the new stop first and keep the old one if anything fails. If placement fails, the symbol gets a `stop`
-block (entries refused, exits allowed) until a later sync succeeds.
+exchange, and acts: place, replace, cancel, or nothing. `replace_stop` is the gateway's job; on VST it is one
+cancel-and-replace request confirmed by reading the open orders (see `docs/vst_integration.md`). If the
+stop cannot be placed or replaced, the symbol gets a `stop` block (entries refused, exits allowed) until a
+later sync succeeds.
 
 ## 8. Restart
 
@@ -120,7 +121,10 @@ accrued on open positions; this is flagged, not hidden.
 
 ## 9. What is NOT verified against a real exchange
 
-Everything here runs against the simulator. The following must be verified on VST in Sprint 9 before any
-order is sent: client-order-id parameter name and lookup by id; behaviour of `reduceOnly` in One-way mode;
-whether a `closePosition` stop and `cancelReplace` behave as `replace_stop` requires; how a stop fill is
-reported; whether the order response carries fills or a follow-up query is required.
+Sprint 9 checked most of what the simulator had assumed against the real VST; the results are in
+`docs/vst_integration.md` and `docs/evidence/`. What is still unverified: how a fired stop is reported
+(the exchange will not let us fire one on purpose), and whether a `closePosition` stop follows the position
+when it grows. The behaviours that differed from the simulator are listed in that document; two matter
+here: a reduce-only order larger than the position is clipped and still reported FILLED (the manager
+treats a fill smaller than the order with status FILLED as an anomaly), and a repeated client order id
+returns the original order instead of being refused.

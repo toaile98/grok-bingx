@@ -15,7 +15,7 @@ OrderStatusClass = Literal["OPEN", "PARTIAL", "FILLED", "TERMINAL", "UNKNOWN"]
 _OPEN = frozenset({"PENDING", "NEW"})
 _PARTIAL = frozenset({"PARTIALLY_FILLED", "PARTIALLYFILLED", "PARTIAL_FILLED", "PARTIALFILLED"})
 _FILLED = frozenset({"FILLED"})
-_TERMINAL = frozenset({"CANCELED", "CANCELLED", "EXPIRED", "REJECTED"})
+_TERMINAL = frozenset({"CANCELED", "CANCELLED", "EXPIRED", "REJECTED", "FAILED"})
 
 
 def classify_order_status(value: object) -> OrderStatusClass:

@@ -155,3 +155,13 @@ A separate project of the operator (`Desktop\trade`, a signal-driven BingX bot) 
 - Client-order-id parameter name. The docs say `clientOrderID`; the reference sends `clientOrderId`. On the test endpoint, `clientOrderID` is echoed in one field only, while `clientOrderId` is echoed in both. Lookup by id (`GET /trade/order`) is unverified. BingX caps the id at 40 characters (per the reference).
 - Whether VST really returns account-wide `openOrders` when `symbol` is given.
 - Protective orders: the reference places `STOP_MARKET` with `closePosition=true` and replaces them with `cancelReplace`. Relevant to D-3 (exchange stop on the net position).
+
+## 11. Order endpoints verified on VST (Sprint 9, 2026-12-02)
+
+`POST/GET/DELETE /openApi/swap/v2/trade/order`, `POST /openApi/swap/v1/trade/cancelReplace`,
+`GET /openApi/swap/v2/trade/openOrders` and `GET /openApi/swap/v2/user/positions` were exercised with
+minimum-size BTC-USDT orders (two approved runs of `scripts/verify_vst_orders.py`, raw responses in
+`docs/evidence/`). The open items of section 10 are answered in `docs/vst_integration.md` section 2:
+the id parameter is `clientOrderId`, the lookup by id works, `reduceOnly` works in One-way mode but
+clips instead of rejecting, and only one `closePosition` stop can exist per position, which is why
+stops are moved with `cancelReplace`. Not verified: how a fired stop is reported.

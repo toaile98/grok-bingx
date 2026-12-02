@@ -74,16 +74,23 @@ allocated, bot exit, stop tightened). Compare with the stop currently on the exc
 |---|---|
 | same | none |
 | none vs target | place |
-| different | **place the new stop first, then cancel the old one** (never an unprotected window) |
+| different | **replace** with one atomic cancel-and-replace request (see below), then read the open orders back |
 | exists, target none | cancel |
 
 Because the target is "widest stop among bots still holding the net side", it can move wider when a bot
 with the tighter stop exits. That is a recomputation, not a bot widening its own stop, and it is always
 within the stop of a bot still holding the position.
 
-Open for Sprint 9 on VST: whether two `closePosition` stops can coexist briefly, and `cancelReplace`
-behaviour. Until verified, the Order Manager must treat a failed placement as "position unprotected":
-block entries in that symbol and alert.
+Verified on VST in Sprint 9 (docs/vst_integration.md): **only one `closePosition` stop can exist per
+position** (code 110406), so "place the new one first" is impossible. The replacement is a single
+`cancelReplace` request, which on VST cancelled the old stop and created the new one, and which with a
+stale order id changed nothing. The gateway does not trust the response: it reads the open orders and
+accepts the replace only if exactly one stop exists and it is the new one. A failed placement, or any
+other outcome, is "position unprotected": block entries in that symbol and alert.
+
+Also observed: the exchange refuses a stop on the wrong side of the market (110411), so a stop cannot
+be placed once the price has already crossed its level. The app's virtual stops must close such a
+position; the exchange stop is only the backstop.
 
 **Triggered exchange stop.** When the exchange stop fills, the exchange position in that symbol is flat, so
 the ledger must become flat too. Rule: **close every virtual position in that symbol at the exchange fill

@@ -10,6 +10,7 @@ from hedge_fund.backtesting.models import InstrumentRules
 from hedge_fund.config.models import RiskFile, RiskParams
 from hedge_fund.database.connection import create_db_engine, create_session_factory
 from hedge_fund.database.models import Base
+from hedge_fund.execution.gateway import ExchangeOrder, OrderRequest
 from hedge_fund.execution.order_manager import (
     BotRequest,
     OrderManager,
@@ -431,6 +432,24 @@ def test_an_exchange_report_that_goes_backwards_is_an_anomaly_needing_an_operato
         env.manager.clear_anomaly(S, operator=" ", reason="x")
     env.manager.clear_anomaly(S, operator="owner", reason="checked the account")
     assert (S, "anomaly") not in env.manager.blocks
+
+
+def test_an_exit_clipped_by_the_exchange_is_an_anomaly_not_a_booked_close(tmp_path: Path) -> None:
+    # VST (observed) clips a reduce-only order that is larger than the position and still calls
+    # it FILLED. The books say 5, the exchange held 3: the manager must not book half a story.
+    env = make_env(tmp_path)
+    env.manager.submit_batch(S, [entry_req(env, "a", "5")], MARKS)
+    env.sim.positions[S] = D(3)
+
+    def clipped(request: OrderRequest) -> ExchangeOrder:
+        env.sim.positions[S] = D(0)
+        return ExchangeOrder(request.client_order_id, "X9", "FILLED", D(3), D(100), D("0.15"))
+
+    env.sim.submit_market_order = clipped  # type: ignore[method-assign]
+    env.manager.submit_batch(S, [exit_req(env, "a")], MARKS)
+    assert (S, "anomaly") in env.manager.blocks
+    assert env.ledger.account("a").positions[S].quantity == D(5)  # nothing was booked
+    assert not env.manager.reconcile().ok
 
 
 # --------------------------------------------------------------------------------- recovery

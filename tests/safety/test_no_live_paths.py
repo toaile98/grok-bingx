@@ -43,3 +43,42 @@ def test_no_base_url_setting_in_config() -> None:
         text = p.read_text(encoding="utf-8").lower()
         assert "base_url" not in text.replace("no base_url", "")
         assert "http" not in text
+
+
+def test_the_real_order_endpoint_is_named_in_exactly_one_module() -> None:
+    needle = '"/openApi/swap/v2/trade/order"'
+    holders = [p.name for p in _py_files() if needle in p.read_text(encoding="utf-8")]
+    assert holders == ["bingx_vst_trading.py"]
+
+
+def test_the_stop_replace_endpoint_is_named_in_exactly_one_module() -> None:
+    holders = [p.name for p in _py_files() if "cancelReplace" in p.read_text(encoding="utf-8")]
+    assert holders == ["bingx_vst_trading.py"]
+
+
+def test_dangerous_endpoints_and_parameters_are_absent_from_the_source() -> None:
+    forbidden = [
+        "closeAllPositions",
+        "allOpenOrders",
+        "getVst",
+        "trade/leverage",
+        "trade/marginType",
+        "batchOrders",
+        "trade/amend",
+        "cancelAllAfter",
+        "oneClickReversePosition",
+    ]
+    offenders = []
+    for p in _py_files():
+        text = p.read_text(encoding="utf-8")
+        offenders += [f"{p.name}: {word}" for word in forbidden if word in text]
+    assert offenders == []
+
+
+def test_order_writes_are_never_switched_on_inside_the_package() -> None:
+    # Only scripts and tests may construct the trading client with writes enabled. The
+    # application wiring (Sprint 10) must change this test on purpose, in review.
+    offenders = [
+        p.name for p in _py_files() if "permit_writes=True" in p.read_text(encoding="utf-8")
+    ]
+    assert offenders == []

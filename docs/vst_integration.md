@@ -1,0 +1,100 @@
+# VST integration (Sprint 9)
+
+Scope: the BingX VST adapter that implements `ExchangeGateway` for the Order Manager, what was
+verified on the real VST, and what is still open. Raw evidence: `docs/evidence/orders.json` and
+`docs/evidence/orders_stops.json` (recorded by `scripts/verify_vst_orders.py`, 2026-12-02).
+
+## 1. What was built
+
+| Piece | File | Role |
+|---|---|---|
+| Trading client | `src/hedge_fund/exchange/bingx_vst_trading.py` | The only code that can send an order. Hardcoded (method, path) allowlist, fixed order shapes, writes off unless `permit_writes` is turned on. |
+| Gateway | `src/hedge_fund/execution/bingx_gateway.py` | Implements `ExchangeGateway`: maps BingX results onto "rejected" or "unknown". |
+| Fake exchange | `tests/execution/fake_bingx.py` | httpx handler used for offline tests through the real signing code. Its behaviour is split into OBSERVED and ASSUMED lists. |
+| Contract tests | `tests/execution/test_gateway_contract.py` | The same behaviour checks run on the simulator and on the adapter. |
+| Replay tests | `tests/execution/test_vst_recorded_responses.py` | The gateway reads the responses recorded from the real VST. |
+| Verification script | `scripts/verify_vst_orders.py` | Places minimum-size BTC-USDT orders on VST and records every response. Needs `--i-approve-vst-demo-orders`. |
+
+What the trading client can do: place a MARKET order (One-way, `positionSide=BOTH`, `reduceOnly` only
+when true), place a `STOP_MARKET` with `closePosition=true`, move such a stop with `cancelReplace`
+(`STOP_ON_FAILURE`), cancel by id, query an order, list open orders, list positions. It has no LIMIT
+order, no attached stop-loss or take-profit, no leverage, margin-mode or position-mode call, no
+close-all, no batch, no transfer and no VST balance call. Static safety tests check that the real order
+path and the replace path are named in exactly one module, that the dangerous endpoint names appear
+nowhere in `src/`, and that nothing inside the package turns writes on.
+
+## 2. What the real VST did (observed)
+
+| Question | Answer | Consequence |
+|---|---|---|
+| Client order id parameter | `clientOrderId` works and is echoed back; it is lower-cased by the exchange | Ids are validated lower case, at most 40 characters |
+| Does the market order response carry the fill? | Yes: `status`, `executedQty`, `avgPrice`; **no commission** | The gateway still reads the order back, because the query carries `commission` |
+| Fee on a query | `commission` is negative when paid, for example `-0.002993` on 6 USDT notional (0.05%) | Fee = absolute value; a filled order without a fee is "unknown", never guessed |
+| Lookup of an unknown client id | code `109421`, message `order not exist` | Only that code **with** that message means "not found". `109421` alone can mean "cannot show this order in its state" (BingX docs), which stays "unknown" |
+| Repeated client order id | code 0 and the **original order** comes back; no second order | Safe by itself, but the policy of never retrying blindly stays |
+| Reduce-only larger than the position | **clipped** to the position and reported `FILLED` with `executedQty` below `origQty` | The Order Manager treats "FILLED but smaller than the order" as an anomaly and books nothing |
+| Second `closePosition` stop beside the first | refused, code `110406` "Position SL order already exists" | Only one stop per position: "place the new one first" is impossible |
+| `cancelReplace` of a stop | cancelled the old stop and created a new one (new order id); two moves in a row worked | `replace_stop` uses it and confirms by reading the open orders |
+| `cancelReplace` with a stale order id | refused (code `109400`, "order not exist") and **nothing was placed** | `STOP_ON_FAILURE` does what the docs say. Note `109400` also makes the HTTP layer re-sync the clock and retry once, so the call is seen twice |
+| Stop on the wrong side of the market | refused, code `110411` "Stop Loss price should be lower than the current price" | The exchange stop cannot be placed once the price already crossed it; the virtual stops must close the position |
+| Stop identification | stops cannot carry a client order id; the open-order row has `type=STOP_MARKET`, `side=SELL`, `positionSide=LONG`, `stopPrice` as a string | `get_stop` reads open orders, `STOP_MARKET` only |
+| Position rows in One-way mode | `positionSide` `LONG` or `SHORT`, `positionAmt` positive, `onlyOnePosition=true` | Net = signed sum; `BOTH` with a signed amount is also understood |
+| Order id | large integer (`2128112757325697024`), only `orderId` is returned in queries | Kept as a string |
+| Account leverage on BTC-USDT | 34x, cross margin (set on the account, not by this project) | The project never changes it (rule 11). The 10x limit is enforced by our own sizing, not by the exchange |
+
+## 3. How failures are classified
+
+| Situation | Result | Why |
+|---|---|---|
+| Request refused before it left the process (bad symbol, uppercase id, writes off) | rejected | Nothing was sent |
+| BingX code other than the uncertain ones below | rejected | The exchange answered and said no |
+| Codes `100500`, `101481`, `109500`, `110500` on a write | unknown | The order may exist |
+| HTTP 5xx, timeout, connection error on a write | unknown | The order may exist |
+| HTTP 4xx (including 429) on a write | rejected | Not executed |
+| Any failure of a read | unknown | A failed read says nothing about the exchange |
+| Order accepted but the read-back fails | unknown | It exists, its state is not known |
+| Fill reported without a price, a filled order without a fee, a different client id in the answer | unknown | Not guessed |
+
+A POST or DELETE is never retried by the HTTP layer. Reads are retried with backoff.
+
+## 4. Stops
+
+* `place_stop`: needs a position on the matching side; refuses if a stop already exists; sends
+  `STOP_MARKET`, `closePosition=true`, `quantity` = the whole net position, `workingType=MARK_PRICE`.
+* `replace_stop`: reads the open orders, requires exactly one stop equal to the one being replaced,
+  sends one `cancelReplace`, then reads the open orders again. Success only if exactly one stop exists
+  and it is the new one. If the old one is still alone it raises "did not happen". Anything else
+  (no stop left, two stops) raises "position not protected as intended". The Order Manager then blocks
+  entries in that symbol.
+* `get_stop`: more than one stop order is an error that needs an operator.
+* `pop_stop_fill`: queries the remembered stop order id. The id is kept in memory only, so after a
+  restart a stop that fired is not reported and the position check blocks the symbol (Sprint 10
+  persists the id).
+
+## 5. Still open
+
+1. **How a fired stop is reported.** The exchange refuses a stop above the market (110411), so a stop
+   cannot be fired on purpose without waiting for a real move. `pop_stop_fill` reads the stop order by
+   id and expects `status=FILLED`, `executedQty`, `avgPrice`, `commission` and `updateTime`; this is
+   unverified. If the shape differs the symbol stays blocked and the position needs an operator.
+2. **Does a `closePosition` stop follow the position when it grows?** The stop is placed with the
+   quantity of the position at that moment, and the Order Manager replaces a stop only when its price
+   changes. If the exchange honours `quantity` instead of the whole position, a position that grows
+   after the stop was placed would be partly unprotected. A cheap non-firing check exists: hold one lot,
+   place the stop, buy a second lot, and read the stop's `origQty` from the open orders. Not run yet.
+3. **Reduce-only with no position.** Not tested (the simulator refuses, VST is unknown). The contract
+   test only requires that the position stays flat.
+4. **Fills of a market order arriving in several parts.** Every observed market order filled at once.
+   Partial fills are exercised only in the simulator and the fake.
+5. **Rate limits under load.** Not exercised: the run places a handful of orders with a 0.5 s spacing.
+
+## 6. Running the verification again
+
+```
+python scripts/verify_vst_orders.py                    # preflight only, places nothing
+python scripts/verify_vst_orders.py --basic --i-approve-vst-demo-orders --out docs/evidence/x.json
+```
+
+Preflight aborts unless the account is in One-way mode and BTC-USDT has no position and no open
+order. The script only touches BTC-USDT at 0.0001 BTC (about 6 VST per lot), always cancels the stops
+it created and closes what it opened with reduce-only orders, and ends by checking BTC-USDT is flat.

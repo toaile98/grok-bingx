@@ -40,7 +40,7 @@ tests before trust, one strategy end-to-end before the other four.
 | 6 | Portfolio + Risk | **Done** (design `docs/account_model.md`; ledger, netting, exchange-stop rule, Risk Engine, kill switch state) |
 | 7 | Order Manager | **Done against a simulated exchange** (`docs/order_manager.md`); nothing here can reach an exchange; the VST adapter is Sprint 9 |
 | 8 | Remaining strategies (one at a time) | Not started |
-| 9 | VST integration | Not started |
+| 9 | VST integration | **Adapter built and verified on VST in two approved runs** (`docs/vst_integration.md`); end-to-end Order Manager run and two stop questions still open |
 | 10 | Monitoring / recovery / kill switch | Not started |
 | 11 | Demo stability run | Not started |
 
@@ -159,7 +159,7 @@ Trend Rider must not be enabled on VST until some spec version passes.
 
 - [x] `docs/account_model.md`: virtual accounts, netting, fill allocation, fee/funding rules, exchange stop rule, Risk Engine check order
 - [x] `portfolio/ledger.py`: virtual accounts and positions, partial fills, pro-rata trade close, funding per bot, stops tighten-only, missing mark fails closed
-- [x] `portfolio/netting.py`: cumulative proportional fill allocation (floor to lot step, remainder to largest, ties by id), internal crosses with adverse slippage, system residual, exchange stop target and place-then-cancel plan, triggered-stop flatten, ledger-vs-exchange reconciliation check
+- [x] `portfolio/netting.py`: cumulative proportional fill allocation (floor to lot step, remainder to largest, ties by id), internal crosses with adverse slippage, system residual, exchange stop target and replace plan, triggered-stop flatten, ledger-vs-exchange reconciliation check
 - [x] `risk/state.py`: kill switch, bot pause, daily-loss halt (ends next UTC day), drawdown high-water marks, max-loss event, exchange-stop event, manual resume only (operator and reason required)
 - [x] `risk/engine.py`: `evaluate_entry` (system state, stop, position limits, sizing, bot leverage, portfolio gross/net/symbol caps with quantity reduction) and reduce-only `evaluate_exit`; every decision lists all checks; any error rejects
 - [x] Tests: 47 new (ledger, netting incl. full-fill invariant and cash reconciliation, risk engine incl. daily halt, kill switch, resume); suite 246 passed, ruff and mypy --strict clean
@@ -185,7 +185,19 @@ kill switch or a pause.
 - [x] `ruff`, `mypy --strict`, pytest green (276 passed, 1 skipped)
 
 Not done, by design: the BingX adapter (Sprint 9), kill-switch workflow and funding/stop-move persistence (Sprint 10).
-Everything exchange-specific in `order_manager.md` section 9 is an assumption until verified on VST in Sprint 9.
+Everything exchange-specific in `order_manager.md` section 9 was an assumption until Sprint 9 (see below for what changed).
+
+## Sprint 9 - VST integration (adapter built and checked on VST; end-to-end run pending)
+
+- [x] `exchange/bingx_vst_trading.py`: narrow signed trading client (hardcoded method+path allowlist, MARKET and closePosition STOP_MARKET only, writes off by default)
+- [x] `execution/bingx_gateway.py`: `ExchangeGateway` for VST; failures classified as rejected or unknown, reads never claim "not found" without the observed message
+- [x] `scripts/verify_vst_orders.py` (needs `--i-approve-vst-demo-orders`): minimum-size BTC-USDT round trips with cleanup in `finally`; two approved runs, raw responses in `docs/evidence/`
+- [x] Findings that changed the design (details in `docs/vst_integration.md`): one `closePosition` stop per position (so `replace_stop` is now `cancelReplace` plus read-back instead of place-then-cancel); a repeated client order id returns the original order; reduce-only larger than the position is clipped and reported FILLED (the manager treats it as an anomaly); lookup of an unknown id is `109421` "order not exist"; stops on the wrong side of the market are refused (110411)
+- [x] Tests: contract suite run on both the simulator and the adapter, adapter-specific tests, replay of the recorded real responses, static safety tests (order path and replace path in one module, no dangerous endpoint names, no writes switched on inside the package); suite 365 passed, ruff and mypy --strict clean
+- [ ] Still open: how a fired stop is reported (VST refuses to let us fire one on purpose), whether a closePosition stop follows a growing position, an end-to-end run of the Order Manager on VST
+
+Review point: the gateway's `NOT_FOUND` rule, the write allowlist and the unknown-versus-rejected table in `vst_integration.md` section 3 are
+the safety-relevant decisions of this sprint.
 
 ## Working rules
 

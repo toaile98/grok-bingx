@@ -1,0 +1,437 @@
+{
+  "symbol": "BTC-USDT",
+  "run_id": "96216591",
+  "flat": true,
+  "steps": [
+    {
+      "step": "not_found_lookup",
+      "at_ms": 1796216593746,
+      "error": {
+        "code": 109421,
+        "msg": "order not exist"
+      }
+    },
+    {
+      "step": "rt.market_buy",
+      "at_ms": 1796216593852,
+      "response": {
+        "order": {
+          "orderId": 2128112757325697024,
+          "orderID": "2128112757325697024",
+          "symbol": "BTC-USDT",
+          "positionSide": "BOTH",
+          "side": "BUY",
+          "type": "MARKET",
+          "price": 0,
+          "quantity": 0.0001,
+          "quoteOrderQty": 0,
+          "stopPrice": 0,
+          "workingType": "MARK_PRICE",
+          "clientOrderID": "vstv-96216591-rt-buy",
+          "clientOrderId": "vstv-96216591-rt-buy",
+          "timeInForce": "GTC",
+          "priceRate": 0,
+          "stopLoss": "",
+          "takeProfit": "",
+          "reduceOnly": false,
+          "activationPrice": 0,
+          "closePosition": "",
+          "stopGuaranteed": "",
+          "status": "FILLED",
+          "avgPrice": "59850.5",
+          "executedQty": "0.0001"
+        }
+      }
+    },
+    {
+      "step": "rt.query_buy.1",
+      "at_ms": 1796216594432,
+      "response": {
+        "order": {
+          "symbol": "BTC-USDT",
+          "orderId": 2128112757325697024,
+          "side": "BUY",
+          "positionSide": "BOTH",
+          "type": "MARKET",
+          "origQty": "0.0001",
+          "price": "59850.1",
+          "executedQty": "0.0001",
+          "avgPrice": "59850.5",
+          "cumQuote": "6",
+          "stopPrice": "",
+          "profit": "0.0000",
+          "commission": "-0.002993",
+          "status": "FILLED",
+          "time": 1796216594000,
+          "updateTime": 1796216594000,
+          "clientOrderId": "vstv-96216591-rt-buy",
+          "leverage": "34X",
+          "takeProfit": {
+            "type": "",
+            "quantity": 0,
+            "stopPrice": 0,
+            "price": 0,
+            "workingType": "",
+            "stopGuaranteed": ""
+          },
+          "stopLoss": {
+            "type": "",
+            "quantity": 0,
+            "stopPrice": 0,
+            "price": 0,
+            "workingType": "",
+            "stopGuaranteed": ""
+          },
+          "advanceAttr": 0,
+          "positionID": 2128112757350862850,
+          "takeProfitEntrustPrice": 0,
+          "stopLossEntrustPrice": 0,
+          "orderType": "",
+          "workingType": "MARK_PRICE",
+          "onlyOnePosition": true,
+          "reduceOnly": false,
+          "postOnly": false,
+          "stopGuaranteed": "false",
+          "triggerOrderId": 0,
+          "trailingStopRate": 0,
+          "trailingStopDistance": 0,
+          "is_twap": false,
+          "mainOrderId": "",
+          "priceRate": "",
+          "actPrice": "",
+          "closePosition": "false"
+        }
+      }
+    },
+    {
+      "step": "rt.positions",
+      "at_ms": 1796216594837,
+      "response": [
+        {
+          "positionId": "2128112757350862850",
+          "symbol": "BTC-USDT",
+          "currency": "VST",
+          "positionAmt": "0.0001",
+          "availableAmt": "0.0001",
+          "positionSide": "LONG",
+          "isolated": false,
+          "avgPrice": "59850.5",
+          "initialMargin": "0.1760",
+          "margin": "0.1764",
+          "leverage": 34,
+          "unrealizedProfit": "0.0003",
+          "realisedProfit": "-0.0030",
+          "liquidationPrice": 0,
+          "pnlRatio": "0.0018",
+          "maxMarginReduction": "0.0000",
+          "riskRate": "0.0000",
+          "markPrice": "59853.8",
+          "positionValue": "5.98",
+          "onlyOnePosition": true,
+          "createTime": 1796216594432,
+          "updateTime": 1796216594432,
+          "minIncreaseMargin": "0.05"
+        }
+      ]
+    },
+    {
+      "step": "rt.stop_1",
+      "at_ms": 1796216595857,
+      "response": {
+        "order": {
+          "orderId": 2128112765553434624,
+          "orderID": "2128112765553434624",
+          "symbol": "BTC-USDT",
+          "positionSide": "BOTH",
+          "side": "SELL",
+          "type": "STOP_MARKET",
+          "price": 0,
+          "quantity": 0.0001,
+          "quoteOrderQty": 0,
+          "stopPrice": 47888.6,
+          "workingType": "MARK_PRICE",
+          "clientOrderID": "",
+          "clientOrderId": "",
+          "timeInForce": "GTC",
+          "priceRate": 0,
+          "stopLoss": "",
+          "takeProfit": "",
+          "reduceOnly": false,
+          "activationPrice": 0,
+          "closePosition": "true",
+          "stopGuaranteed": "",
+          "status": "NEW",
+          "avgPrice": "0.0",
+          "executedQty": "0.0000"
+        }
+      }
+    },
+    {
+      "step": "rt.open_orders_after_stop_1",
+      "at_ms": 1796216596393,
+      "response": [
+        {
+          "symbol": "BTC-USDT",
+          "orderId": 2128112765553434624,
+          "side": "SELL",
+          "positionSide": "LONG",
+          "type": "STOP_MARKET",
+          "origQty": "0.0001",
+          "price": "0.0",
+          "executedQty": "0.0000",
+          "avgPrice": "59850.5",
+          "cumQuote": "0",
+          "stopPrice": "47888.6",
+          "profit": "",
+          "commission": "",
+          "status": "NEW",
+          "time": 1796216596387,
+          "updateTime": 1796216596388,
+          "clientOrderId": "",
+          "leverage": "34X",
+          "takeProfit": {
+            "type": "",
+            "quantity": 0,
+            "stopPrice": 0,
+            "price": 0,
+            "workingType": "",
+            "stopGuaranteed": ""
+          },
+          "stopLoss": {
+            "type": "",
+            "quantity": 0,
+            "stopPrice": 0,
+            "price": 0,
+            "workingType": "",
+            "stopGuaranteed": ""
+          },
+          "advanceAttr": 0,
+          "positionID": 2128112757350862850,
+          "takeProfitEntrustPrice": 0,
+          "stopLossEntrustPrice": 0,
+          "orderType": "",
+          "workingType": "MARK_PRICE",
+          "onlyOnePosition": true,
+          "reduceOnly": true,
+          "postOnly": false,
+          "stopGuaranteed": "",
+          "triggerOrderId": 0,
+          "trailingStopRate": 0,
+          "trailingStopDistance": 0,
+          "is_twap": false,
+          "mainOrderId": "",
+          "priceRate": "",
+          "actPrice": "",
+          "closePosition": "true"
+        }
+      ]
+    },
+    {
+      "step": "rt.stop_2_beside_stop_1",
+      "at_ms": 1796216596856,
+      "error": {
+        "code": 110406,
+        "msg": "Position SL order already exists"
+      }
+    },
+    {
+      "step": "rt.open_orders_after_stop_2",
+      "at_ms": 1796216597360,
+      "response": [
+        {
+          "symbol": "BTC-USDT",
+          "orderId": 2128112765553434624,
+          "side": "SELL",
+          "positionSide": "LONG",
+          "type": "STOP_MARKET",
+          "origQty": "0.0001",
+          "price": "0.0",
+          "executedQty": "0.0000",
+          "avgPrice": "59850.5",
+          "cumQuote": "0",
+          "stopPrice": "47888.6",
+          "profit": "",
+          "commission": "",
+          "status": "NEW",
+          "time": 1796216596387,
+          "updateTime": 1796216596388,
+          "clientOrderId": "",
+          "leverage": "34X",
+          "takeProfit": {
+            "type": "",
+            "quantity": 0,
+            "stopPrice": 0,
+            "price": 0,
+            "workingType": "",
+            "stopGuaranteed": ""
+          },
+          "stopLoss": {
+            "type": "",
+            "quantity": 0,
+            "stopPrice": 0,
+            "price": 0,
+            "workingType": "",
+            "stopGuaranteed": ""
+          },
+          "advanceAttr": 0,
+          "positionID": 2128112757350862850,
+          "takeProfitEntrustPrice": 0,
+          "stopLossEntrustPrice": 0,
+          "orderType": "",
+          "workingType": "MARK_PRICE",
+          "onlyOnePosition": true,
+          "reduceOnly": true,
+          "postOnly": false,
+          "stopGuaranteed": "",
+          "triggerOrderId": 0,
+          "trailingStopRate": 0,
+          "trailingStopDistance": 0,
+          "is_twap": false,
+          "mainOrderId": "",
+          "priceRate": "",
+          "actPrice": "",
+          "closePosition": "true"
+        }
+      ]
+    },
+    {
+      "step": "rt.cancel_stop_1",
+      "at_ms": 1796216597895,
+      "response": {
+        "order": {
+          "symbol": "BTC-USDT",
+          "orderId": 2128112765553434624,
+          "side": "SELL",
+          "positionSide": "LONG",
+          "type": "STOP_MARKET",
+          "origQty": "0.0001",
+          "price": "0.0",
+          "executedQty": "0.0000",
+          "avgPrice": "0.0",
+          "cumQuote": "0",
+          "stopPrice": "47888.6",
+          "profit": "",
+          "commission": "",
+          "status": "CANCELLED",
+          "time": 1796216596387,
+          "updateTime": 1796216596388,
+          "clientOrderId": "",
+          "leverage": "",
+          "takeProfit": {
+            "type": "",
+            "quantity": 0,
+            "stopPrice": 0,
+            "price": 0,
+            "workingType": "",
+            "stopGuaranteed": ""
+          },
+          "stopLoss": {
+            "type": "",
+            "quantity": 0,
+            "stopPrice": 0,
+            "price": 0,
+            "workingType": "",
+            "stopGuaranteed": ""
+          },
+          "advanceAttr": 0,
+          "positionID": 0,
+          "takeProfitEntrustPrice": 0,
+          "stopLossEntrustPrice": 0,
+          "orderType": "",
+          "workingType": "",
+          "onlyOnePosition": false,
+          "reduceOnly": false,
+          "postOnly": false,
+          "stopGuaranteed": "",
+          "triggerOrderId": 0,
+          "trailingStopRate": 0,
+          "trailingStopDistance": 0,
+          "is_twap": false,
+          "mainOrderId": "",
+          "priceRate": "",
+          "actPrice": "",
+          "closePosition": "true"
+        }
+      }
+    },
+    {
+      "step": "rt.open_orders_after_cancel_1",
+      "at_ms": 1796216598366,
+      "response": []
+    },
+    {
+      "step": "rt.duplicate_client_id",
+      "at_ms": 1796216598857,
+      "response": {
+        "order": {
+          "orderId": 2128112757325697024,
+          "orderID": "2128112757325697024",
+          "symbol": "BTC-USDT",
+          "positionSide": "BOTH",
+          "side": "BUY",
+          "type": "MARKET",
+          "price": 0,
+          "quantity": 0.0001,
+          "quoteOrderQty": 0,
+          "stopPrice": 0,
+          "workingType": "MARK_PRICE",
+          "clientOrderID": "vstv-96216591-rt-buy",
+          "clientOrderId": "vstv-96216591-rt-buy",
+          "timeInForce": "GTC",
+          "priceRate": 0,
+          "stopLoss": "",
+          "takeProfit": "",
+          "reduceOnly": false,
+          "activationPrice": 0,
+          "closePosition": "",
+          "stopGuaranteed": "",
+          "status": "FILLED",
+          "avgPrice": "59850.5",
+          "executedQty": "0.0001"
+        }
+      }
+    },
+    {
+      "step": "rt.reduce_only_too_large",
+      "at_ms": 1796216599439,
+      "response": {
+        "order": {
+          "orderId": 2128112780226596864,
+          "orderID": "2128112780226596864",
+          "symbol": "BTC-USDT",
+          "positionSide": "BOTH",
+          "side": "SELL",
+          "type": "MARKET",
+          "price": 0,
+          "quantity": 0.005,
+          "quoteOrderQty": 0,
+          "stopPrice": 0,
+          "workingType": "MARK_PRICE",
+          "clientOrderID": "vstv-96216591-rt-big",
+          "clientOrderId": "vstv-96216591-rt-big",
+          "timeInForce": "GTC",
+          "priceRate": 0,
+          "stopLoss": "",
+          "takeProfit": "",
+          "reduceOnly": true,
+          "activationPrice": 0,
+          "closePosition": "",
+          "stopGuaranteed": "",
+          "status": "FILLED",
+          "avgPrice": "59848.6",
+          "executedQty": "0.0001"
+        }
+      }
+    },
+    {
+      "step": "final.positions",
+      "at_ms": 1796216600955,
+      "response": []
+    },
+    {
+      "step": "final.open_orders",
+      "at_ms": 1796216601357,
+      "response": []
+    }
+  ]
+}
