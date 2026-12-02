@@ -1,7 +1,7 @@
-"""The four bots without an approved spec are skeletons: present, disabled, and never trading.
+"""The bots that still have no approved logic are skeletons: present, disabled, never trading.
 
-Trend Rider is covered by its own tests. When a spec is approved, its skeleton is replaced and
-its tests move to its own file.
+Trend Rider, Dip Buyer and Squeeze Breaker have their own tests. A skeleton is replaced when its
+spec is approved and its logic is written.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from hedge_fund.config.loader import load_config
 from hedge_fund.exchange.bingx_rest import Candle
 
 ROOT = Path(__file__).resolve().parents[2]
-SKELETONS = [FundingHunter, SqueezeBreaker, Rotator]
+SKELETONS = [FundingHunter, Rotator]
 ONE = Decimal(1)
 
 
@@ -47,8 +47,13 @@ def test_skeleton_emits_no_intent_with_or_without_history_and_position(bot_class
 
 
 def test_the_five_bots_are_all_present_in_the_code_base() -> None:
-    names = {TrendRider.__name__, DipBuyer.__name__, *(c.__name__ for c in SKELETONS)}
-    assert names == {"TrendRider", "DipBuyer", "FundingHunter", "SqueezeBreaker", "Rotator"}
+    names = {
+        TrendRider.__name__,
+        DipBuyer.__name__,
+        SqueezeBreaker.__name__,
+        *(c.__name__ for c in SKELETONS),
+    }
+    assert names == {"TrendRider", "DipBuyer", "SqueezeBreaker", "FundingHunter", "Rotator"}
 
 
 def test_every_bot_is_disabled_in_config() -> None:

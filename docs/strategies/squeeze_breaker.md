@@ -1,8 +1,9 @@
 # Squeeze Breaker - Strategy Specification
 
-- **Version:** 0.1.0 (DRAFT, not reviewed)
-- **Status:** PROPOSED. Not approved. No backtest has been run. The bot stays `enabled: false` until this spec is approved and the acceptance run is done on data not used to write the parameters.
-- **Pre-registration:** parameters and criteria are fixed at approval, before any Squeeze Breaker backtest.
+- **Version:** 0.1.0
+- **Status:** APPROVED as written by the operator on 2026-12-02 ("approve as is"). **EVALUATED on 2026-12-02: FAILED acceptance, 2/9** (`squeeze_breaker_results.md`). Pooled net PnL -1,650.44 VUSDT over 621 trades, profit factor 0.74, 1 of 12 folds profitable. The bot stays `enabled: false`. Parameters were not changed after the run.
+- **Pre-registration:** the parameters and criteria were fixed before any Squeeze Breaker backtest.
+- **Implementation choices made before the run (not parameters):** the 10th percentile uses the nearest-rank rule (the 12th smallest of 120 widths; a width at or below it counts as squeezed, and the width must also be strictly below the window median, so that flat volatility, where every width ties, is not read as a squeeze). The 1h history is the same stored VST series used for Dip Buyer, so the run is a second test on that data, and this is stated in the results.
 - **Not a promise of profit.**
 
 ## 1. Purpose and market regime
