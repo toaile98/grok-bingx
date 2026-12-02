@@ -22,6 +22,7 @@ from hedge_fund.backtesting.models import (
     EquityPoint,
     FundingEvent,
     InstrumentRules,
+    Trade,
 )
 from hedge_fund.exchange.bingx_rest import Candle
 
@@ -33,6 +34,7 @@ class FoldResult:
     end_ms: int
     strategy: Metrics
     benchmark_return: Decimal
+    trades: tuple[Trade, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -130,6 +132,7 @@ def walk_forward(
                 end_ms=end_ms,
                 strategy=compute_metrics(run),
                 benchmark_return=bench_ret,
+                trades=tuple(run.trades),
             )
         )
 

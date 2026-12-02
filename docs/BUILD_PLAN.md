@@ -35,8 +35,8 @@ tests before trust, one strategy end-to-end before the other four.
 | 1 | Foundation | **Implemented, see checklist below** |
 | 2 | BingX API research (read-only docs + VST verification) | **Done**: public and signed read-only endpoints verified live on VST; test-order semantics verified; D-1 to D-5 decided |
 | 3 | Market data | **Done** (validation, storage, freshness, CLI; backed by live VST data) |
-| 4 | Backtesting engine | Not started |
-| 5 | Trend Rider | Not started |
+| 4 | Backtesting engine | **Done** |
+| 5 | Trend Rider | **Implemented; v0.1.0 FAILED pre-registered acceptance (4/8)**, bot stays disabled; see below |
 | 6 | Portfolio + Risk | Not started |
 | 7 | Order Manager | Not started |
 | 8 | Remaining strategies (one at a time) | Not started |
@@ -139,6 +139,21 @@ Findings from the first real run (BTC-USDT 1h, 720 bars, 4 folds):
   check on fixed parameters, not evidence for any bot.
 - Bugs fixed in this sprint: `walk_forward` read a `time_ms` attribute the REST model does not have
   (the script now converts `FundingRate` to `FundingEvent` at the boundary); VST `data: null` is now an empty list.
+
+## Sprint 5 - Trend Rider (implemented, acceptance failed)
+
+- [x] Spec `docs/strategies/trend_rider.md` v0.1.0, parameters and acceptance criteria A1-A8 committed BEFORE any backtest
+- [x] Strategy `bots/trend_rider/strategy.py` (Donchian 55/20 breakout, SMA50/200 trend filter, 3 ATR stop, cooldown, time stop); closed bars only; spec-vs-code defaults test
+- [x] `backtesting/acceptance.py` evaluates A1-A8 with pooled folds; `scripts/run_trend_rider_eval.py` has no strategy-parameter options by design
+- [x] Single-shot evaluation: BTC-USDT and ETH-USDT 4h, 2.6 years, 6 folds each, 250 warm-up bars; report in `docs/strategies/trend_rider_results.md`
+- [x] `ruff`, `mypy --strict`, pytest green
+
+Result: **FAIL 4/8** (pass: A1 trades, A2 net>0, A5 drawdown, A8 funding stress; fail: A3 profit factor 1.01,
+A4 42% profitable folds, A6 not robust to removing the best trade, A7 negative at 10 bps slippage).
+No tuning was done after seeing the result. The honest reading: this configuration has no demonstrated edge
+on this data. Options for the operator (not decided): keep v0.1.0 disabled and move on to Sprints 6-7 (the risk
+and order layers do not depend on it); or write a v0.2.0 spec and evaluate it on data not used here.
+Trend Rider must not be enabled on VST until some spec version passes.
 
 ## Working rules
 

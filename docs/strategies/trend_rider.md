@@ -1,7 +1,7 @@
 # Trend Rider - Strategy Specification
 
 - **Version:** 0.1.0 (draft)
-- **Status:** DRAFT, pending operator review. The bot stays `enabled: false` until this spec is approved and Sprints 6 and 7 exist.
+- **Status:** EVALUATED, FAILED acceptance 4/8 (see `trend_rider_results.md`). Not approved. The bot stays `enabled: false` until this spec is approved and Sprints 6 and 7 exist.
 - **Pre-registration:** every parameter and acceptance criterion below was fixed on 2026-12-02 **before any Trend Rider backtest was run**. The values come from widely published trend-following practice (Donchian breakout with a moving-average trend filter and an ATR stop), not from fitting this data. If a parameter changes after results are seen, that is a new spec version and the test starts again on data not used before.
 - **Not a promise of profit.** Passing the acceptance criteria is a necessary condition for continuing to demo, nothing more.
 
