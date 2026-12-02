@@ -7,7 +7,7 @@ updates the order, appends allocations and writes the audit event atomically.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, MutableMapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -17,6 +17,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from hedge_fund.database.models import (
+    AppStateRow,
+    LedgerEventRow,
     Order,
     OrderAllocationRow,
     OrderEventRow,
@@ -24,6 +26,7 @@ from hedge_fund.database.models import (
     ReconciliationRun,
     SystemEvent,
 )
+from hedge_fund.database.models import RiskEvent as RiskEventRow
 from hedge_fund.execution.states import TERMINAL_STATES, OrderState, assert_transition
 
 _UPDATABLE = frozenset(
@@ -73,6 +76,18 @@ class AllocationRecord:
     risk_budget: Decimal | None
     reason: str = "signal"
     time_ms: int = 0
+    row_id: int = 0  # database id, set when read back; orders the replay
+
+
+@dataclass(frozen=True)
+class LedgerEventRecord:
+    kind: str  # stop_move | funding
+    strategy_id: str | None
+    symbol: str
+    value: Decimal  # new stop price, or funding rate
+    mark_price: Decimal | None
+    after_allocation_id: int
+    time_ms: int
 
 
 def _record(row: Order) -> OrderRecord:
@@ -271,9 +286,101 @@ class OrderStore:
                     a.risk_budget,
                     a.reason,
                     round(a.created_at.timestamp() * 1000),
+                    a.id,
                 )
                 for a in session.scalars(query).all()
             ]
+
+    # ------------------------------------------------------- ledger events, risk, app state
+    def record_ledger_event(
+        self,
+        kind: str,
+        symbol: str,
+        value: Decimal,
+        now_ms: int,
+        *,
+        strategy_id: str | None = None,
+        mark_price: Decimal | None = None,
+    ) -> None:
+        """Persist a stop move or a funding payment at its place between the fills."""
+        if kind not in ("stop_move", "funding"):
+            raise ValueError(f"unknown ledger event kind {kind!r}")
+        with self._factory.begin() as session:
+            last = session.scalar(
+                select(OrderAllocationRow.id).order_by(OrderAllocationRow.id.desc()).limit(1)
+            )
+            session.add(
+                LedgerEventRow(
+                    kind=kind,
+                    strategy_id=strategy_id,
+                    symbol=symbol,
+                    value=value,
+                    mark_price=mark_price,
+                    after_allocation_id=last or 0,
+                    created_at=_dt(now_ms),
+                )
+            )
+
+    def ledger_events(self) -> list[LedgerEventRecord]:
+        with self._factory() as session:
+            rows = session.scalars(select(LedgerEventRow).order_by(LedgerEventRow.id)).all()
+            return [
+                LedgerEventRecord(
+                    r.kind,
+                    r.strategy_id,
+                    r.symbol,
+                    r.value,
+                    r.mark_price,
+                    r.after_allocation_id,
+                    round(r.created_at.timestamp() * 1000),
+                )
+                for r in rows
+            ]
+
+    def record_risk_event(
+        self, event_type: str, strategy_id: str | None, detail: str, now_ms: int
+    ) -> None:
+        with self._factory.begin() as session:
+            session.add(
+                RiskEventRow(
+                    event_type=event_type,
+                    virtual_account_id=strategy_id,
+                    detail={"detail": detail},
+                    created_at=_dt(now_ms),
+                )
+            )
+
+    def risk_events(self) -> list[tuple[str, str | None, str]]:
+        with self._factory() as session:
+            rows = session.scalars(select(RiskEventRow).order_by(RiskEventRow.id)).all()
+            return [
+                (r.event_type, r.virtual_account_id, str(r.detail.get("detail", ""))) for r in rows
+            ]
+
+    def set_state(self, key: str, value: Mapping[str, Any], now_ms: int) -> None:
+        with self._factory.begin() as session:
+            row = session.get(AppStateRow, key)
+            if row is None:
+                session.add(AppStateRow(key=key, value=dict(value), updated_at=_dt(now_ms)))
+            else:
+                row.value = dict(value)
+                row.updated_at = _dt(now_ms)
+
+    def get_state(self, key: str) -> dict[str, Any] | None:
+        with self._factory() as session:
+            row = session.get(AppStateRow, key)
+            return None if row is None else dict(row.value)
+
+    def delete_state(self, key: str) -> None:
+        with self._factory.begin() as session:
+            row = session.get(AppStateRow, key)
+            if row is not None:
+                session.delete(row)
+
+    def state_keys(self, prefix: str) -> list[str]:
+        with self._factory() as session:
+            keys = session.scalars(select(AppStateRow.key).order_by(AppStateRow.key)).all()
+            return [k for k in keys if k.startswith(prefix)]
 
     def events(self, client_order_id: str) -> list[tuple[str | None, str, dict[str, Any]]]:
         with self._factory() as session:
@@ -283,3 +390,37 @@ class OrderStore:
                 .order_by(OrderEventRow.id)
             ).all()
             return [(r.from_state, r.to_state, dict(r.detail)) for r in rows]
+
+
+class PersistentStopIds(MutableMapping[str, str]):
+    """symbol -> exchange id of our protective stop, kept in the database.
+
+    BingX stops cannot carry a client order id, so after a restart the only way to find out whether
+    a stop fired is to query it by the id we remembered (docs/vst_integration.md section 4).
+    """
+
+    PREFIX = "stop_id:"
+
+    def __init__(self, store: OrderStore, clock_ms: Callable[[], int]) -> None:
+        self._store = store
+        self._clock = clock_ms
+
+    def __getitem__(self, symbol: str) -> str:
+        value = self._store.get_state(self.PREFIX + symbol)
+        if value is None:
+            raise KeyError(symbol)
+        return str(value["order_id"])
+
+    def __setitem__(self, symbol: str, order_id: str) -> None:
+        self._store.set_state(self.PREFIX + symbol, {"order_id": order_id}, self._clock())
+
+    def __delitem__(self, symbol: str) -> None:
+        if self._store.get_state(self.PREFIX + symbol) is None:
+            raise KeyError(symbol)
+        self._store.delete_state(self.PREFIX + symbol)
+
+    def __iter__(self) -> Iterator[str]:
+        return iter([k[len(self.PREFIX) :] for k in self._store.state_keys(self.PREFIX)])
+
+    def __len__(self) -> int:
+        return len(self._store.state_keys(self.PREFIX))

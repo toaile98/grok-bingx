@@ -18,7 +18,7 @@ ones; a response that lacks them makes the order UNKNOWN instead of guessing.
 from __future__ import annotations
 
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, MutableMapping
 from decimal import Decimal, InvalidOperation
 from typing import Any, NoReturn
 
@@ -104,13 +104,16 @@ class BingXVSTGateway:
         *,
         clock_ms: Callable[[], int] | None = None,
         not_found_codes: frozenset[int] = NOT_FOUND_CODES,
+        stop_ids: MutableMapping[str, str] | None = None,
     ) -> None:
         self._api = api
         self._not_found = not_found_codes
         self._clock_ms = clock_ms or (lambda: int(time.time() * 1000))
         # Stops cannot carry a client order id on BingX, so remember the exchange id of the stop
-        # we placed. Lost on restart (Sprint 10 persists it).
-        self._stop_ids: dict[str, str] = {}
+        # we placed. In memory unless the caller passes a persistent mapping
+        # (``PersistentStopIds``); without one the id is lost on restart and a stop that fired
+        # meanwhile is not reported.
+        self._stop_ids: MutableMapping[str, str] = {} if stop_ids is None else stop_ids
 
     # ------------------------------------------------------------------------------ orders
     def submit_market_order(self, request: OrderRequest) -> ExchangeOrder:

@@ -138,6 +138,35 @@ class OrderAllocationRow(Base):
     created_at: Mapped[datetime] = mapped_column(UTCDateTime)
 
 
+class LedgerEventRow(Base):
+    """A change to the virtual books that is not a fill: a stop move or a funding payment.
+
+    ``after_allocation_id`` is the id of the last allocation applied when the event happened, so a
+    replay can put the event back in its exact place between fills.
+    """
+
+    __tablename__ = "ledger_events"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(16))  # stop_move | funding
+    strategy_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    symbol: Mapped[str] = mapped_column(String(32))
+    value: Mapped[Decimal] = mapped_column(DecimalString)  # new stop price, or funding rate
+    mark_price: Mapped[Decimal | None] = mapped_column(DecimalString, nullable=True)  # funding
+    after_allocation_id: Mapped[int] = mapped_column(default=0, server_default="0")
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
+class AppStateRow(Base):
+    """Small durable key-value state: risk state snapshot, exchange stop ids, startup status."""
+
+    __tablename__ = "app_state"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[dict[str, object]] = mapped_column(JSON, default=dict)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
 class OrderEventRow(Base):
     """Audit trail: one row per state transition or notable event."""
 

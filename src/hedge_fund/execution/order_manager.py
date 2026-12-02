@@ -30,7 +30,13 @@ from hedge_fund.execution.gateway import (
     StopFill,
 )
 from hedge_fund.execution.states import TRANSITIONS, OrderState
-from hedge_fund.execution.store import AllocationRecord, OrderRecord, OrderStore, RequestRecord
+from hedge_fund.execution.store import (
+    AllocationRecord,
+    LedgerEventRecord,
+    OrderRecord,
+    OrderStore,
+    RequestRecord,
+)
 from hedge_fund.portfolio.ledger import ClosedTrade, LedgerError, PortfolioLedger
 from hedge_fund.portfolio.netting import (
     FillAllocation,
@@ -467,6 +473,42 @@ class OrderManager:
             return
         self._unblock(symbol, "stop")
 
+    # ------------------------------------------------------------ non-fill changes to the books
+    def move_stop(self, strategy_id: str, symbol: str, new_stop: Decimal) -> None:
+        """Tighten one bot's virtual stop, persist it, and bring the exchange stop in line."""
+        self._ledger.move_stop(strategy_id, symbol, new_stop)  # refuses widening
+        self._persist_ledger_event(
+            "stop_move", symbol, new_stop, strategy_id=strategy_id, label=f"stop of {strategy_id}"
+        )
+        self.sync_exchange_stop(symbol)
+
+    def apply_funding(self, symbol: str, rate: Decimal, mark_price: Decimal) -> Decimal:
+        """Charge or credit one funding payment to the bots holding ``symbol``, and persist it."""
+        total = self._ledger.apply_funding(symbol, rate, mark_price)
+        self._persist_ledger_event(
+            "funding", symbol, rate, mark_price=mark_price, label=f"funding of {symbol}"
+        )
+        return total
+
+    def _persist_ledger_event(
+        self,
+        kind: str,
+        symbol: str,
+        value: Decimal,
+        *,
+        strategy_id: str | None = None,
+        mark_price: Decimal | None = None,
+        label: str,
+    ) -> None:
+        try:
+            self._store.record_ledger_event(
+                kind, symbol, value, self._clock(), strategy_id=strategy_id, mark_price=mark_price
+            )
+        except Exception as exc:
+            # The books changed in memory but not on disk: a restart would lose this change.
+            self._anomaly(symbol, f"{label} was applied but could not be saved: {exc}")
+            raise
+
     # ------------------------------------------------------------------------ reconciliation
     def recover(self) -> None:
         """After a restart: settle orders that never left the process, mark in-flight UNKNOWN."""
@@ -622,11 +664,23 @@ class OrderManager:
 
 
 def rebuild_ledger(store: OrderStore, initial_equity: Mapping[str, Decimal]) -> PortfolioLedger:
-    """Rebuild bot positions and PnL by replaying every persisted allocation in order.
+    """Rebuild bot positions and PnL by replaying fills, stop moves and funding in order.
 
-    Covers fills only. Funding payments and stop moves are not persisted yet (Sprint 10).
+    Stop moves and funding payments sit between fills according to ``after_allocation_id``.
     """
     ledger = PortfolioLedger(initial_equity)
+    events: dict[int, list[LedgerEventRecord]] = {}
+    for event in store.ledger_events():
+        events.setdefault(event.after_allocation_id, []).append(event)
+
+    def replay(after: int) -> None:
+        for e in events.pop(after, []):
+            if e.kind == "stop_move" and e.strategy_id is not None:
+                ledger.move_stop(e.strategy_id, e.symbol, e.value)
+            elif e.kind == "funding" and e.mark_price is not None:
+                ledger.apply_funding(e.symbol, e.value, e.mark_price)
+
+    replay(0)
     for a in store.allocations():
         ledger.apply_fill(
             a.strategy_id,
@@ -638,5 +692,10 @@ def rebuild_ledger(store: OrderStore, initial_equity: Mapping[str, Decimal]) -> 
             stop_price=a.stop_price,
             risk_budget=a.risk_budget,
             reason=a.reason,
+        )
+        replay(a.row_id)
+    if events:
+        raise LedgerError(
+            f"ledger events refer to fills that do not exist: after ids {sorted(events)}"
         )
     return ledger

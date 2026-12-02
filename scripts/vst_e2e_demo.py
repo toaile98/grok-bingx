@@ -260,8 +260,7 @@ class Run:
         if not (old < new < last * Decimal("0.995")):
             raise Abort(f"cannot pick a sensible tighter stop: old {old}, new {new}, last {last}")
         for bot in (BOT_A, BOT_B):
-            self.ledger.move_stop(bot, SYMBOL, new)
-        self.manager.sync_exchange_stop(SYMBOL)
+            self.manager.move_stop(bot, SYMBOL, new)  # persists the move, syncs the exchange stop
         qty = self.ledger.net_quantity(SYMBOL)
         view = self.settle(qty)
         self.note(
