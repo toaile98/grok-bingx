@@ -18,3 +18,4 @@ data/processed/*
 !data/processed/.gitkeep
 Thumbs.db
 desktop.ini
+data/paper/
