@@ -22,7 +22,7 @@ tests before trust, one strategy end-to-end before the other four.
 | Decision | Needed by | Notes |
 |---|---|---|
 | One-way vs Hedge position mode | Sprint 2 | Affects SL/TP, reduce-only and netting. Verify on VST. |
-| Per-bot stop-loss mechanism (virtual stops vs exchange stops) | Sprint 2 / 6 | One exchange position per symbol cannot hold separate per-bot stops. |
+| ~~Per-bot stop-loss mechanism~~ **Decided (D-3)**: virtual stops per bot + exchange stop on the net position | Sprint 6 designs the details | One exchange position per symbol cannot hold separate per-bot stops. |
 | Fill allocation + internal netting price/fee/funding rules | Sprint 6 | Write `docs/account_model.md` first. |
 | Kill-switch default policy for existing positions | Sprint 10 | Proposal: block entries, keep positions + protective stops, manual review. |
 | Funding Hunter: perp-only (directional) vs delta-neutral | Sprint 8 | Perp-only is not true funding arbitrage. |
@@ -33,7 +33,7 @@ tests before trust, one strategy end-to-end before the other four.
 | # | Sprint | Status |
 |---|---|---|
 | 1 | Foundation | **Implemented, see checklist below** |
-| 2 | BingX API research (read-only docs + VST verification) | **In progress**: public endpoints verified live; signed endpoints wait for a VST key |
+| 2 | BingX API research (read-only docs + VST verification) | **Done**: public and signed read-only endpoints verified live on VST; test-order semantics verified; D-1 to D-5 decided |
 | 3 | Market data | **Done** (validation, storage, freshness, CLI; backed by live VST data) |
 | 4 | Backtesting engine | Not started |
 | 5 | Trend Rider | Not started |
@@ -61,7 +61,7 @@ Exit criteria: config, DB, logging, types, CI, demo guard. No API keys, no order
 - [x] ruff check/format, mypy `--strict`, pytest (60 tests) all green in WSL Ubuntu 24.04
 - [ ] First commit and remote/CI run
 
-## Sprint 2 - BingX API research (in progress)
+## Sprint 2 - BingX API research (done)
 
 Deliverable: `docs/api_verification.md` (sources, endpoint matrix, error codes, open decisions).
 
@@ -97,7 +97,8 @@ Completed 2026-12-02:
 - [x] D-5 on VST: min notional 2 USDT confirmed by `tradingRules`. Production values are not checked: the app never calls production by design
 
 Still open:
-- [ ] D-3 (per-bot stops): decision needed. Listed as Sprint 2 / 6 in the open-decisions table
+- [x] D-3 decided: virtual stops per bot (app) plus an exchange stop on the aggregate net position only.
+      Sprint 6 must define the exchange-stop update rule and the allocation of a triggered exchange stop to bot ledgers
 - [ ] Test-order endpoint semantics on VST (no real order)
 
 ## Sprint 3 - Market data (done)
