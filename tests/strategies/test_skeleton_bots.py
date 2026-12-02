@@ -21,7 +21,7 @@ from hedge_fund.config.loader import load_config
 from hedge_fund.exchange.bingx_rest import Candle
 
 ROOT = Path(__file__).resolve().parents[2]
-SKELETONS = [DipBuyer, FundingHunter, SqueezeBreaker, Rotator]
+SKELETONS = [FundingHunter, SqueezeBreaker, Rotator]
 ONE = Decimal(1)
 
 
@@ -47,7 +47,7 @@ def test_skeleton_emits_no_intent_with_or_without_history_and_position(bot_class
 
 
 def test_the_five_bots_are_all_present_in_the_code_base() -> None:
-    names = {TrendRider.__name__, *(c.__name__ for c in SKELETONS)}
+    names = {TrendRider.__name__, DipBuyer.__name__, *(c.__name__ for c in SKELETONS)}
     assert names == {"TrendRider", "DipBuyer", "FundingHunter", "SqueezeBreaker", "Rotator"}
 
 
