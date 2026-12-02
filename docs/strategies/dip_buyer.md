@@ -1,7 +1,7 @@
 # Dip Buyer - Strategy Specification
 
 - **Version:** 0.1.0
-- **Status:** APPROVED as written by the operator on 2026-12-02 (approval "approve as is"). Parameters and criteria in sections 4, 5, 9 and 11 are **frozen** from that point. The bot stays `enabled: false` until the acceptance run in section 11 is recorded in `dip_buyer_results.md`.
+- **Status:** APPROVED as written by the operator on 2026-12-02 (approval "approve as is"). **EVALUATED on 2026-12-02: FAILED acceptance, 2/9** (`dip_buyer_results.md`). Pooled net PnL -1,546.60 VUSDT over 419 trades, profit factor 0.52, 0 of 12 folds profitable. The bot stays `enabled: false`. Parameters were not changed after the run.
 - **Pre-registration:** the parameters and criteria below were fixed **before** any Dip Buyer backtest. Any change after results are seen starts a new version and new data.
 - **Data note:** the 1h history for the backtest is downloaded on 2026-12-02 from the public VST endpoint; the parameters were not chosen from it.
 - **Not a promise of profit.** Passing is a condition for a demo run under the Risk Engine, nothing more.
