@@ -39,7 +39,7 @@ tests before trust, one strategy end-to-end before the other four.
 | 5 | Trend Rider | **Implemented; v0.1.0 FAILED pre-registered acceptance (4/8)**, bot stays disabled; see below |
 | 6 | Portfolio + Risk | **Done** (design `docs/account_model.md`; ledger, netting, exchange-stop rule, Risk Engine, kill switch state) |
 | 7 | Order Manager | **Done against a simulated exchange** (`docs/order_manager.md`); nothing here can reach an exchange; the VST adapter is Sprint 9 |
-| 8 | Remaining strategies (one at a time) | Not started |
+| 8 | Remaining strategies (one at a time) | **Specs drafted, not approved** (`docs/strategies/dip_buyer.md`, `funding_hunter.md` (blocked), `squeeze_breaker.md`, `rotator.md` (blocked)); bots exist as disabled skeletons that never emit an intent; no logic until each spec is approved |
 | 9 | VST integration | **Adapter and end-to-end Order Manager run verified on VST** (`docs/vst_integration.md`); a fired stop's report shape is still unobserved |
 | 10 | Monitoring / recovery / kill switch | **Built, tested offline and checked on VST** (`docs/operations.md`, `scripts/vst_ops_check.py`); no main loop yet; Telegram not tried |
 | 11 | Demo stability run | Not started |
