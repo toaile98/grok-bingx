@@ -119,11 +119,25 @@ class BingXVSTClient:
         data = self._get("/openApi/swap/v2/quote/contracts", params)
         return [self._parse_contract(item) for item in data]
 
-    def klines(self, symbol: str, interval: str, limit: int = 500) -> list[Candle]:
-        data = self._get(
-            "/openApi/swap/v3/quote/klines",
-            {"symbol": symbol, "interval": interval, "limit": str(limit)},
-        )
+    def klines(
+        self,
+        symbol: str,
+        interval: str,
+        limit: int = 500,
+        start_ms: int | None = None,
+        end_ms: int | None = None,
+    ) -> list[Candle]:
+        """Klines, newest first as returned by BingX (verified on VST 2026-12-02).
+
+        With ``start_ms``/``end_ms`` the range is honored (verified: 24 hourly bars for one day).
+        Max 1000 bars per call.
+        """
+        params = {"symbol": symbol, "interval": interval, "limit": str(limit)}
+        if start_ms is not None:
+            params["startTime"] = str(start_ms)
+        if end_ms is not None:
+            params["endTime"] = str(end_ms)
+        data = self._get("/openApi/swap/v3/quote/klines", params)
         return [
             Candle(
                 open_time_ms=int(row["time"]),

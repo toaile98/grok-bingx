@@ -34,7 +34,7 @@ tests before trust, one strategy end-to-end before the other four.
 |---|---|---|
 | 1 | Foundation | **Implemented, see checklist below** |
 | 2 | BingX API research (read-only docs + VST verification) | **In progress**: public endpoints verified live; signed endpoints wait for a VST key |
-| 3 | Market data | Not started |
+| 3 | Market data | **Done** (validation, storage, freshness, CLI; backed by live VST data) |
 | 4 | Backtesting engine | Not started |
 | 5 | Trend Rider | Not started |
 | 6 | Portfolio + Risk | Not started |
@@ -88,11 +88,25 @@ Then (needs key):
 - [ ] Verify signing (wrong secret -> `100001`, missing key -> `100413`)
 - [ ] Test-order endpoint semantics on VST (no real order)
 
-## Sprint 3 and 4 outline
+## Sprint 3 - Market data (done)
 
-- Sprint 3: `market_data` collector/normalizer/repository, candle validation (gaps, staleness),
-  freshness check, funding-rate and OI history, `scripts/download_market_data.py`.
-- Sprint 4: backtest engine with fees, slippage, funding, precision, no look-ahead; metrics
+- [x] Interval and symbol whitelist (`timeframes.py`); unknown intervals and symbols rejected
+- [x] Normalizer: boundary check, OHLC consistency, conflicting duplicates rejected, gaps reported
+- [x] Freshness: stale and future-dated data are not fresh (`freshness.py`)
+- [x] Idempotent upserts into `market_candles` (`repository.py`), chunked for SQLite limits
+- [x] Collector: pages long ranges in 1,000-bar windows, drops the in-progress bar (`collector.py`)
+- [x] CLI `scripts/download_market_data.py` (read-only, no API key)
+- [x] Live downloads into `data/market.db` (gitignored):
+      BTC-USDT 1h x 720 bars, 4h x 1,080 bars, 1d x 365 bars; zero gaps, zero rejects, all fresh
+
+Not yet built (scoped out of Sprint 3):
+- Funding-rate history persistence: the schema has no funding table. Adding it needs migration
+  `0002`. The client already reads funding rates.
+- Open-interest history and multi-symbol universe scanning (needed for Rotator, Sprint 8).
+
+## Sprint 4 outline
+
+- Backtest engine with fees, slippage, funding, precision, no look-ahead; metrics
   (net PnL, PF, expectancy, Sharpe/Sortino, max DD); walk-forward; benchmark strategies.
 
 ## Working rules

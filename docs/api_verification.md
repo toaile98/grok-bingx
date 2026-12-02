@@ -35,7 +35,7 @@ Legend: **LIVE-OK** = called against the VST host on 2026-12-02 and parsed by ou
 |---|---|---|---|---|
 | `/openApi/swap/v2/server/time` | GET | none | LIVE-OK | `serverTime` ms, fixture `server_time.json` |
 | `/openApi/swap/v2/quote/contracts` | GET | none | LIVE-OK | 1,263 contracts, 906 `status=1`; fixture `contracts_btc_usdt.json` |
-| `/openApi/swap/v3/quote/klines` | GET | none | LIVE-OK | Fixture `klines_btc_usdt_1h.json`. Param `interval` (e.g. `1h`) |
+| `/openApi/swap/v3/quote/klines` | GET | none | LIVE-OK | Fixture `klines_btc_usdt_1h.json`. Param `interval` (`1m`..`1d`). Newest first. Max 1,000 bars. `startTime`/`endTime` honored (verified: 24 bars for one day). Used by Sprint 3 downloads |
 | `/openApi/swap/v2/quote/fundingRate` | GET | none | LIVE-OK | Fixture `funding_rate_btc_usdt.json` |
 | `/openApi/swap/v2/quote/ticker` | GET | none | LIVE-OK | Fixture `ticker_btc_usdt.json` |
 | `/openApi/swap/v1/tradingRules` | GET | none (needs `timestamp`) | DOC | `minSizeUsd`, `maxNumOrder`, price bands. Not yet called |
