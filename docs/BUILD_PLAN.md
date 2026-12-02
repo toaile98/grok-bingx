@@ -90,9 +90,14 @@ Findings and decisions (2026-12-02):
       After the close the balance is 66,088.15 (drop of about 4,137 VST, consistent with the realized loss plus fees).
       Per-bot virtual capital at init would therefore be about 13,218
 
-Still to do:
-- [ ] Open orders and `tradingRules` (read-only; open-orders path not yet in the documented matrix)
-- [ ] Decide D-3 (per-bot stops, needed by Sprint 6), D-4 (VST balance source, plan: read once at init)
+Completed 2026-12-02:
+- [x] Open orders (`/v2/trade/openOrders`, signed GET): 0 open orders
+- [x] `tradingRules` (`/v1/tradingRules`, timestamp, no signature): BTC-USDT `minSizeUsd` 2.0, matches contracts
+- [x] Test-order endpoint (`/v2/trade/order/test`, signed POST): accepted; no order or position created (checked before and after)
+- [x] D-5 on VST: min notional 2 USDT confirmed by `tradingRules`. Production values are not checked: the app never calls production by design
+
+Still open:
+- [ ] D-3 (per-bot stops): decision needed. Listed as Sprint 2 / 6 in the open-decisions table
 - [ ] Test-order endpoint semantics on VST (no real order)
 
 ## Sprint 3 - Market data (done)

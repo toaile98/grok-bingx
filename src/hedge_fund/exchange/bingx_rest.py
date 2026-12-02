@@ -217,6 +217,22 @@ class BingXVSTClient:
             close_time_ms=int(row["closeTime"]),
         )
 
+    def trading_rules(self, symbol: str, timestamp_ms: int) -> dict[str, Any]:
+        """Per-contract limits (``minSizeUsd``, ``maxNumOrder``, price bands).
+
+        Documented as GET with a ``timestamp`` and no signature. Returned as raw strings so the
+        caller decides how to parse; nothing here is used for sizing yet.
+        """
+        data = self._get(
+            "/openApi/swap/v1/tradingRules",
+            {"symbol": symbol, "timestamp": str(timestamp_ms)},
+        )
+        if not isinstance(data, dict):
+            raise BingXAPIError(
+                -1, "tradingRules: unexpected data shape", "/openApi/swap/v1/tradingRules"
+            )
+        return data
+
     @staticmethod
     def _parse_contract(row: dict[str, Any]) -> ContractSpec:
         return ContractSpec(

@@ -24,9 +24,12 @@ from hedge_fund.exchange.signing import build_query, sign_query
 BALANCE_PATH = "/openApi/swap/v3/user/balance"
 POSITIONS_PATH = "/openApi/swap/v2/user/positions"
 POSITION_MODE_PATH = "/openApi/swap/v1/positionSide/dual"
+OPEN_ORDERS_PATH = "/openApi/swap/v2/trade/openOrders"
 
 # Hardcoded on purpose. Adding a path is a safety-boundary change and needs review.
-READ_ONLY_PATHS: frozenset[str] = frozenset({BALANCE_PATH, POSITIONS_PATH, POSITION_MODE_PATH})
+READ_ONLY_PATHS: frozenset[str] = frozenset(
+    {BALANCE_PATH, POSITIONS_PATH, POSITION_MODE_PATH, OPEN_ORDERS_PATH}
+)
 
 API_KEY_HEADER = "X-BX-APIKEY"
 
@@ -82,3 +85,10 @@ class BingXVSTReadOnlyAccount:
 
     def position_mode(self) -> Any:
         return self._signed_get(POSITION_MODE_PATH)
+
+    def open_orders(self, symbol: str | None = None) -> Any:
+        """Open orders as a list. VST returns ``{"orders": [...]}``, docs say a bare array."""
+        data = self._signed_get(OPEN_ORDERS_PATH, {"symbol": symbol} if symbol else None)
+        if isinstance(data, dict) and isinstance(data.get("orders"), list):
+            return data["orders"]
+        return data

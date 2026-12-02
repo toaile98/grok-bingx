@@ -91,6 +91,30 @@ def main() -> int:
                 _show("positions", positions)
             mode = acct.position_mode()
             _show("position mode", mode)
+            orders = acct.open_orders()
+            if isinstance(orders, list):
+                print(f"open orders: {len(orders)} entries")
+                for order in orders[:10]:
+                    _show(
+                        "  order",
+                        {
+                            k: order.get(k)
+                            for k in (
+                                "symbol",
+                                "side",
+                                "positionSide",
+                                "type",
+                                "status",
+                                "price",
+                                "origQty",
+                            )
+                        },
+                    )
+            else:
+                _show("open orders", orders)
+        with BingXVSTClient() as rules_client:
+            rules = rules_client.trading_rules("BTC-USDT", server_ms)
+            _show("tradingRules BTC-USDT", rules)
     except BingXAPIError as exc:
         print(f"signed read FAILED: code={exc.code} msg={exc.msg}")
         all_ok = False

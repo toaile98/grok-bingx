@@ -38,13 +38,14 @@ Legend: **LIVE-OK** = called against the VST host on 2026-12-02 and parsed by ou
 | `/openApi/swap/v3/quote/klines` | GET | none | LIVE-OK | Fixture `klines_btc_usdt_1h.json`. Param `interval` (`1m`..`1d`). Newest first. Max 1,000 bars. `startTime`/`endTime` honored (verified: 24 bars for one day). Used by Sprint 3 downloads |
 | `/openApi/swap/v2/quote/fundingRate` | GET | none | LIVE-OK | Fixture `funding_rate_btc_usdt.json` |
 | `/openApi/swap/v2/quote/ticker` | GET | none | LIVE-OK | Fixture `ticker_btc_usdt.json` |
-| `/openApi/swap/v1/tradingRules` | GET | none (needs `timestamp`) | DOC | `minSizeUsd`, `maxNumOrder`, price bands. Not yet called |
+| `/openApi/swap/v1/tradingRules` | GET | none (needs `timestamp`) | LIVE-OK | BTC-USDT: `minSizeCoin` 0.0001, `minSizeUsd` 2.0, `maxNumOrder` 200, buy price band 0.2x to 1.1x, sell band 0.9x to 5x. Consistent with contracts `tradeMinUSDT` 2 |
 | `/openApi/swap/v2/quote/depth`, `bookTicker`, `openInterest`, `premiumIndex` | GET | none | DOC | Not needed for Sprint 3 yet |
 | `/openApi/swap/v3/user/balance` | GET | HMAC | KEY | Fields: `balance`, `equity`, `availableMargin`, `usedMargin`, `unrealizedProfit`. Rate limit 5/s |
 | `/openApi/swap/v2/user/positions` | GET | HMAC | KEY | `positionSide` LONG/SHORT, `positionAmt`, `avgPrice`, `liquidationPrice`. Rate limit 10/s |
 | `/openApi/swap/v1/positionSide/dual` | GET | HMAC | KEY | `dualSidePosition` true = Hedge, false = One-way. Rate limit 2/s |
 | `/openApi/swap/v1/positionSide/dual` | POST | HMAC | KEY (write) | Fails with `104103` if any position or pending order exists. **Never called by the bot** |
-| `/openApi/swap/v2/trade/order/test` | POST | HMAC | KEY (write-free) | Test placement, does not send a real order. Verify semantics on VST before use |
+| `/openApi/swap/v2/trade/order/test` | POST | HMAC | LIVE-OK (write-free) | Signed BUY LIMIT BTC-USDT at 0.5x last, qty 0.0001: accepted (`code 0`). Open orders and positions unchanged before and after. Response echoes an `orderId` but the order does not exist (not in `openOrders`). Validation is weaker than the real endpoint, per the docs |
+| `/openApi/swap/v2/trade/openOrders` | GET | HMAC | LIVE-OK | Returns `{"orders": [...]}` on VST (docs describe a bare array). Client normalises both. Rate limit 5/s |
 | `/openApi/swap/v2/trade/order` | POST | HMAC | DOC (write) | `positionSide` required (`BOTH` in One-way). `reduceOnly` only in One-way. `clientOrderID` must be unique (`101481`). Not called in Sprint 2 |
 | `/openApi/swap/v2/trade/leverage` | GET/POST | HMAC | DOC (write) | POST sets leverage. **Never changed automatically by a strategy** (plan rule 11) |
 | `/openApi/swap/v2/user/income` | GET | HMAC | DOC | Funding/fee history, 7-day default window, 3-month retention |

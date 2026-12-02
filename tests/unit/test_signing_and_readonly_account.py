@@ -38,11 +38,12 @@ def test_sign_query_refuses_empty_secret() -> None:
         sign_query("", "a=1")
 
 
-def test_read_only_allowlist_is_exactly_three_gets() -> None:
+def test_read_only_allowlist_is_exactly_four_gets() -> None:
     assert {
         "/openApi/swap/v3/user/balance",
         "/openApi/swap/v2/user/positions",
         "/openApi/swap/v1/positionSide/dual",
+        "/openApi/swap/v2/trade/openOrders",
     } == READ_ONLY_PATHS
 
 
@@ -52,7 +53,7 @@ def test_account_class_has_no_write_methods() -> None:
         for name, member in inspect.getmembers(BingXVSTReadOnlyAccount, inspect.isfunction)
         if not name.startswith("_")
     }
-    assert public == {"close", "balance", "positions", "position_mode"}
+    assert public == {"close", "balance", "positions", "position_mode", "open_orders"}
 
 
 def test_off_allowlist_path_is_refused_before_any_request() -> None:
