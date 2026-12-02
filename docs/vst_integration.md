@@ -85,7 +85,9 @@ A POST or DELETE is never retried by the HTTP layer. Reads are retried with back
    position was unprotected. Fixed: `ExchangeStop` now carries `quantity` (not part of identity),
    `target_exchange_stop` sets it to the whole net position, `plan_stop_update` returns REPLACE when
    the price matches but the quantity does not, and `replace_stop` refuses a result whose quantity is
-   not the position. Whether the fix works on VST is checked by end-to-end run 2.
+   not the position. Confirmed on VST by end-to-end run 2 (`docs/evidence/e2e_run2_after_fix.json`):
+   the stop was 0.0004 after the position grew to 0.0004 and 0.0002 after it shrank to 0.0002, at an
+   unchanged price (the replace is a `cancelReplace` with the same price and a new quantity).
 3. **Reduce-only with no position.** Not tested (the simulator refuses, VST is unknown). The contract
    test only requires that the position stays flat.
 4. **Fills of a market order arriving in several parts.** Every observed market order filled at once.
@@ -101,7 +103,9 @@ quantity: this answers open item 2), both tighten the stop (`cancelReplace`), A 
 reconcile, then compare exchange, ledger, order store and a ledger rebuilt from the store. Without
 `--i-approve-vst-demo-orders` it is read-only (preflight, sizing, empty-book reconcile). The same
 steps run offline against the fake in `tests/execution/test_e2e_script.py`, including the abort and
-clean-up paths. Its live result is recorded in `docs/evidence/` after the run.
+clean-up paths. Two live runs on 2026-12-02: run 1 found the stop-size gap (all other checks passed),
+run 2 after the fix passed every check and ended flat. Raw results: `docs/evidence/e2e_run1_*.json`
+and `e2e_run2_after_fix.json`.
 
 ## 6. Running the verification again
 
