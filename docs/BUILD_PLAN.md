@@ -38,7 +38,7 @@ tests before trust, one strategy end-to-end before the other four.
 | 4 | Backtesting engine | **Done** |
 | 5 | Trend Rider | **Implemented; v0.1.0 FAILED pre-registered acceptance (4/8)**, bot stays disabled; see below |
 | 6 | Portfolio + Risk | **Done** (design `docs/account_model.md`; ledger, netting, exchange-stop rule, Risk Engine, kill switch state) |
-| 7 | Order Manager | Not started |
+| 7 | Order Manager | **Done against a simulated exchange** (`docs/order_manager.md`); nothing here can reach an exchange; the VST adapter is Sprint 9 |
 | 8 | Remaining strategies (one at a time) | Not started |
 | 9 | VST integration | Not started |
 | 10 | Monitoring / recovery / kill switch | Not started |
@@ -170,6 +170,22 @@ sizing cost, correlation limits, ledger persistence and restart reconstruction (
 Review points for the operator: (1) exposure caps use gross notional per symbol, so two bots holding opposite sides still count in full;
 (2) a triggered exchange stop flattens every bot in that symbol, including bots on the opposite side; (3) exits are never blocked by the
 kill switch or a pause.
+
+## Sprint 7 - Order Manager (done, simulator only)
+
+- [x] `docs/order_manager.md`: flow, states, increments, unknown outcomes, reconciliation, restart, what is unverified
+- [x] `execution/states.py`: lifecycle from plan 7.1 with a single guarded transition function
+- [x] `execution/gateway.py`: `ExchangeGateway` protocol (market orders only, no transfer/leverage/margin/position-mode methods)
+- [x] `execution/simulator.py`: in-memory exchange with scripted faults (reject, lost order, executed-but-lost reply, partial fills, failed stop placement, stop firing while away)
+- [x] Migration `0002` and models: `orders` extended, `order_requests`, `order_allocations`, `order_events` (audit trail)
+- [x] `execution/store.py`: transactional persistence; the order row is committed before any network call; unique client order id
+- [x] `execution/order_manager.py`: approval-gated `BotRequest`, netting, internal cross, one market order per symbol, increment-only fill allocation, no blind retry, query-based reconciliation, position reconciliation, stop-fired-while-away handling, exchange-stop sync with symbol blocks, cancel, restart recovery, ledger rebuild from allocations
+- [x] `portfolio/netting.py`: `plan_netting`, `internal_allocations`, `allocate_increment` (monotone, capacity-bound)
+- [x] 30 new tests (state machine, approval gating, netting, zero-net batch with stop replacement, reduce-only exit, rejection, lost vs executed-but-lost orders, query timeouts, partial fills and cancel, stop fired while away, position drift, stop placement failure, anomaly handling, recovery, rebuild equals live ledger); a deliberate mutation (re-applying cumulative fills) is caught by 3 tests
+- [x] `ruff`, `mypy --strict`, pytest green (276 passed, 1 skipped)
+
+Not done, by design: the BingX adapter (Sprint 9), kill-switch workflow and funding/stop-move persistence (Sprint 10).
+Everything exchange-specific in `order_manager.md` section 9 is an assumption until verified on VST in Sprint 9.
 
 ## Working rules
 

@@ -191,7 +191,7 @@ class PortfolioLedger:
             )
             return None
         if position.side == side:
-            self._increase(account, position, abs(signed_quantity), price, fee)
+            self._increase(account, position, abs(signed_quantity), price, fee, risk_budget)
             return None
         return self._reduce(account, position, abs(signed_quantity), price, fee, time_ms, reason)
 
@@ -233,13 +233,20 @@ class PortfolioLedger:
         quantity: Decimal,
         price: Decimal,
         fee: Decimal,
+        risk_budget: Decimal | None,
     ) -> None:
-        """Same-side fill: a further (partial) fill of the same entry. Average the price."""
+        """Same-side fill: a further (partial) fill of the same entry. Average the price.
+
+        ``risk_budget`` is the share of the entry's budget that belongs to this fill; shares add up
+        to the full budget when the entry is fully filled.
+        """
         total = position.quantity + quantity
         position.entry_price = (position.entry_price * position.quantity + price * quantity) / total
         position.quantity = total
         position.fees_paid += fee
         account.fees_paid += fee
+        if risk_budget is not None:
+            position.risk_budget += risk_budget
 
     @staticmethod
     def _reduce(

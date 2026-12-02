@@ -89,6 +89,66 @@ class Order(Base):
     quantity: Mapped[Decimal] = mapped_column(DecimalString)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    # Added in migration 0002 (Order Manager). ``quantity`` is the EXTERNAL quantity sent to the
+    # exchange (0 for a batch that nets to zero); fee_total and avg_price are cumulative.
+    filled_quantity: Mapped[Decimal] = mapped_column(
+        DecimalString, default=Decimal(0), server_default="0"
+    )
+    avg_price: Mapped[Decimal] = mapped_column(
+        DecimalString, default=Decimal(0), server_default="0"
+    )
+    fee_total: Mapped[Decimal] = mapped_column(
+        DecimalString, default=Decimal(0), server_default="0"
+    )
+    reduce_only: Mapped[bool] = mapped_column(default=False, server_default="0")
+    recon_attempts: Mapped[int] = mapped_column(default=0, server_default="0")
+
+
+class OrderRequestRow(Base):
+    """What each bot asked for in one batch. Persisted before anything is sent."""
+
+    __tablename__ = "order_requests"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    client_order_id: Mapped[str] = mapped_column(ForeignKey("orders.client_order_id"))
+    strategy_id: Mapped[str] = mapped_column(String(64))
+    signed_quantity: Mapped[Decimal] = mapped_column(DecimalString)
+    kind: Mapped[str] = mapped_column(String(8))  # ENTRY | EXIT
+    stop_price: Mapped[Decimal | None] = mapped_column(DecimalString, nullable=True)
+    risk_budget: Mapped[Decimal | None] = mapped_column(DecimalString, nullable=True)
+    external_capacity: Mapped[Decimal] = mapped_column(DecimalString)
+
+
+class OrderAllocationRow(Base):
+    """One fill applied to one bot's virtual account. Replaying these rebuilds the ledger fills."""
+
+    __tablename__ = "order_allocations"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    client_order_id: Mapped[str] = mapped_column(ForeignKey("orders.client_order_id"))
+    strategy_id: Mapped[str] = mapped_column(String(64))
+    symbol: Mapped[str] = mapped_column(String(32))
+    signed_quantity: Mapped[Decimal] = mapped_column(DecimalString)
+    price: Mapped[Decimal] = mapped_column(DecimalString)
+    fee: Mapped[Decimal] = mapped_column(DecimalString)
+    internal: Mapped[bool]
+    stop_price: Mapped[Decimal | None] = mapped_column(DecimalString, nullable=True)
+    risk_budget: Mapped[Decimal | None] = mapped_column(DecimalString, nullable=True)
+    reason: Mapped[str] = mapped_column(String(24), default="signal")
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
+class OrderEventRow(Base):
+    """Audit trail: one row per state transition or notable event."""
+
+    __tablename__ = "order_events"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    client_order_id: Mapped[str] = mapped_column(ForeignKey("orders.client_order_id"))
+    from_state: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    to_state: Mapped[str] = mapped_column(String(24))
+    detail: Mapped[dict[str, object]] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
 
 
 class Fill(Base):

@@ -181,3 +181,39 @@ def test_a_full_fill_gives_every_bot_exactly_its_request_and_the_books_match_the
     assert sum((x.fee for x in result.allocations if not x.internal), D(0)) == (
         D("0.07") if net else D(0)
     )
+
+
+def test_increments_respect_capacity_and_add_up_exactly() -> None:
+    from hedge_fund.portfolio.netting import allocate_increment
+
+    capacity = {"a": D("0.001"), "b": D("0.001"), "c": D("0.001")}
+    parts = allocate_increment(capacity, D("0.002"), STEP)
+    assert sum(parts.values(), D(0)) == D("0.002")
+    assert all(parts[k] <= capacity[k] for k in capacity)
+    with pytest.raises(ValueError):
+        allocate_increment(capacity, D("0.004"), STEP)
+    with pytest.raises(ValueError):
+        allocate_increment(capacity, D("-0.001"), STEP)
+
+
+@pytest.mark.parametrize("pieces", [3, 7, 11, 40])
+def test_many_partial_fills_never_take_quantity_back_and_end_at_the_requests(pieces: int) -> None:
+    from hedge_fund.portfolio.netting import allocate_increment
+
+    requests = {"a": D("3.333"), "b": D("1.111"), "c": D("0.777"), "d": D("2.002")}
+    total = sum(requests.values(), D(0))
+    remaining = dict(requests)
+    given = {k: D(0) for k in requests}
+    filled = D(0)
+    for i in range(pieces):
+        left = total - filled
+        step_qty = left if i == pieces - 1 else (left / D(2)).quantize(STEP)
+        parts = allocate_increment(remaining, step_qty, STEP)
+        assert sum(parts.values(), D(0)) == step_qty
+        for key, part in parts.items():
+            assert part >= 0
+            given[key] += part
+            remaining[key] -= part
+            assert remaining[key] >= 0
+        filled += step_qty
+    assert given == requests

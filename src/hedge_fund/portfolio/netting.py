@@ -55,6 +55,106 @@ def _split(
     return parts
 
 
+@dataclass(frozen=True)
+class NettingPlan:
+    cross_quantity: Decimal
+    external_quantity: Decimal  # absolute size of the order that must reach the exchange
+    external_sign: int  # +1 buy, -1 sell, 0 = nothing to send
+    crossed: dict[str, Decimal]  # signed quantity each bot receives internally
+    external_capacity: dict[str, Decimal]  # absolute quantity each bot still expects externally
+
+
+def plan_netting(requests: Mapping[str, Decimal], quantity_step: Decimal) -> NettingPlan:
+    """Split signed bot requests into an internal cross and an external order (section 3)."""
+    if quantity_step <= 0:
+        raise ValueError("quantity step must be positive")
+    buys = {k: v for k, v in requests.items() if v > 0}
+    sells = {k: -v for k, v in requests.items() if v < 0}
+    buy_total = sum(buys.values(), ZERO)
+    sell_total = sum(sells.values(), ZERO)
+    cross = min(buy_total, sell_total)
+    buy_side_larger = buy_total >= sell_total
+    larger, smaller = (buys, sells) if buy_side_larger else (sells, buys)
+    sign = 1 if buy_side_larger else -1
+    crossed_larger = _split(cross, larger, quantity_step)
+    crossed: dict[str, Decimal] = {k: -sign * v for k, v in smaller.items()}
+    for key, quantity in crossed_larger.items():
+        if quantity != 0:
+            crossed[key] = sign * quantity
+    capacity = {k: larger[k] - crossed_larger[k] for k in larger}
+    external = sum(capacity.values(), ZERO)
+    return NettingPlan(
+        cross_quantity=cross,
+        external_quantity=external,
+        external_sign=sign if external > 0 else 0,
+        crossed=crossed,
+        external_capacity=capacity,
+    )
+
+
+def internal_allocations(
+    plan: NettingPlan,
+    *,
+    reference_price: Decimal,
+    slippage_rate: Decimal,
+    taker_fee_rate: Decimal,
+) -> list[FillAllocation]:
+    """Internal fills: reference price, adverse slippage for both sides, normal taker fee."""
+    if reference_price <= 0 or slippage_rate < 0 or taker_fee_rate < 0:
+        raise ValueError("invalid pricing inputs")
+    allocations: list[FillAllocation] = []
+    for strategy_id in sorted(plan.crossed):
+        quantity = plan.crossed[strategy_id]
+        if quantity == 0:
+            continue
+        price = reference_price * (1 + slippage_rate if quantity > 0 else 1 - slippage_rate)
+        fee = abs(quantity) * price * taker_fee_rate
+        allocations.append(FillAllocation(strategy_id, quantity, price, fee, True))
+    return allocations
+
+
+def split_amount(total: Decimal, weights: Mapping[str, Decimal]) -> dict[str, Decimal]:
+    """Split a money amount in proportion to ``weights``; parts add up to ``total`` exactly."""
+    return _split(total, weights, None)
+
+
+def allocate_increment(
+    capacity: Mapping[str, Decimal], increment: Decimal, quantity_step: Decimal
+) -> dict[str, Decimal]:
+    """Split a NEW exchange fill across bots by remaining capacity.
+
+    Unlike a cumulative split this can never take quantity back from a bot: each call only adds,
+    and no bot receives more than its remaining capacity. Parts add up to ``increment`` exactly.
+    """
+    total = sum(capacity.values(), ZERO)
+    if increment < 0 or increment > total:
+        raise ValueError("increment is outside the remaining capacity")
+    if quantity_step <= 0:
+        raise ValueError("quantity step must be positive")
+    parts = {
+        key: ((increment * cap / total) / quantity_step).to_integral_value(ROUND_FLOOR)
+        * quantity_step
+        if total > 0
+        else ZERO
+        for key, cap in capacity.items()
+    }
+    remainder = increment - sum(parts.values(), ZERO)
+    order = sorted(capacity, key=lambda k: (-(capacity[k] - parts[k]), k))
+    while remainder > 0:
+        progressed = False
+        for key in order:
+            give = min(quantity_step, remainder, capacity[key] - parts[key])
+            if give > 0:
+                parts[key] += give
+                remainder -= give
+                progressed = True
+            if remainder <= 0:
+                break
+        if not progressed:
+            raise ValueError("cannot allocate the increment within capacities")
+    return parts
+
+
 def allocate_net_fill(
     requests: Mapping[str, Decimal],
     *,
@@ -72,18 +172,9 @@ def allocate_net_fill(
     CUMULATIVE exchange fill of the net delta (absolute quantity), so calling again after a further
     partial fill returns the new cumulative allocation; the caller applies the difference.
     """
-    if reference_price <= 0 or quantity_step <= 0 or slippage_rate < 0 or taker_fee_rate < 0:
-        raise ValueError("invalid pricing inputs")
-    buys = {k: v for k, v in requests.items() if v > 0}
-    sells = {k: -v for k, v in requests.items() if v < 0}
-    buy_total = sum(buys.values(), ZERO)
-    sell_total = sum(sells.values(), ZERO)
-    cross = min(buy_total, sell_total)
-    larger, smaller = (buys, sells) if buy_total >= sell_total else (sells, buys)
-    larger_sign = 1 if buy_total >= sell_total else -1
-    larger_total = sum(larger.values(), ZERO)
-    external_total = larger_total - cross
-
+    plan = plan_netting(requests, quantity_step)
+    larger_sign = plan.external_sign or 1
+    external_total = plan.external_quantity
     if not ZERO <= external_filled <= external_total:
         raise ValueError("external fill is outside the requested net quantity")
     if external_filled > 0 and external_avg_price <= 0:
@@ -91,29 +182,15 @@ def allocate_net_fill(
     if external_filled == 0 and exchange_fee != 0:
         raise ValueError("an exchange fee without an external fill")
 
-    buy_price = reference_price * (1 + slippage_rate)
-    sell_price = reference_price * (1 - slippage_rate)
-    crossed_larger = _split(cross, larger, quantity_step)
-    external_weights = {k: larger[k] - crossed_larger[k] for k in larger}
-    external_alloc = _split(external_filled, external_weights, quantity_step)
+    external_alloc = _split(external_filled, plan.external_capacity, quantity_step)
     fee_alloc = _split(exchange_fee, external_alloc, None)
-
-    allocations: list[FillAllocation] = []
-
-    def internal(strategy_id: str, quantity: Decimal, sign: int) -> None:
-        if quantity == 0:
-            return
-        price = buy_price if sign > 0 else sell_price
-        allocations.append(
-            FillAllocation(
-                strategy_id, quantity * sign, price, quantity * price * taker_fee_rate, True
-            )
-        )
-
-    for strategy_id in sorted(smaller):
-        internal(strategy_id, smaller[strategy_id], -larger_sign)
-    for strategy_id in sorted(larger):
-        internal(strategy_id, crossed_larger[strategy_id], larger_sign)
+    allocations = internal_allocations(
+        plan,
+        reference_price=reference_price,
+        slippage_rate=slippage_rate,
+        taker_fee_rate=taker_fee_rate,
+    )
+    for strategy_id in sorted(external_alloc):
         quantity = external_alloc[strategy_id]
         if quantity != 0:
             allocations.append(
@@ -125,6 +202,7 @@ def allocate_net_fill(
                     False,
                 )
             )
+    cross = plan.cross_quantity
 
     bot_cash = sum((-a.signed_quantity * a.price - a.fee for a in allocations), ZERO)
     exchange_cash = -(external_filled * larger_sign) * external_avg_price - exchange_fee
