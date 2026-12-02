@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import sys
+import time
 from collections.abc import Callable
 from pathlib import Path
 
@@ -63,11 +64,9 @@ def main() -> int:
         server_ms = public.server_time_ms()
     print(f"server time (public): {server_ms}")
 
-    def clock() -> int:
-        return server_ms
-
     try:
-        with BingXVSTReadOnlyAccount(api_key, secret, clock_ms=clock) as acct:
+        with BingXVSTReadOnlyAccount(api_key, secret) as acct:
+            print(f"clock offset vs exchange: {acct.sync_server_time()} ms")
             balance = acct.balance()
             _show("balance", balance)
             positions = acct.positions()
@@ -123,10 +122,24 @@ def main() -> int:
         all_ok = False
 
     print("--- negative checks (expected to fail) ---")
-    with BingXVSTReadOnlyAccount(api_key, "wrong-secret-for-test", clock_ms=clock) as bad_secret:
+    with BingXVSTReadOnlyAccount(api_key, "wrong-secret-for-test") as bad_secret:
         all_ok &= _expect_code("wrong secret", 100001, bad_secret.balance)
-    with BingXVSTReadOnlyAccount("", secret, clock_ms=clock) as no_key:
+    with BingXVSTReadOnlyAccount("", secret) as no_key:
         all_ok &= _expect_code("missing API key", 100413, no_key.balance)
+
+    print("--- clock-skew recovery (local clock set 60 s behind on purpose) ---")
+    skewed_now = int(time.time() * 1000) - 60_000
+    try:
+        with BingXVSTReadOnlyAccount(api_key, secret, clock_ms=lambda: skewed_now) as skewed:
+            skewed.balance()
+            offset = skewed.clock_offset_ms
+        recovered = abs(offset - 60_000) < 5_000
+        verdict = "OK" if recovered else "CHECK"
+        print(f"balance call succeeded; learned offset {offset} ms -> {verdict}")
+        all_ok &= recovered
+    except BingXAPIError as exc:
+        print(f"skewed call failed: code={exc.code} msg={exc.msg} -> MISMATCH")
+        all_ok = False
 
     print("RESULT:", "ALL CHECKS PASSED" if all_ok else "SOME CHECKS FAILED")
     return 0 if all_ok else 1

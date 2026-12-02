@@ -7,22 +7,20 @@ be sent through it by mistake.
 
 The documented endpoint does not validate everything the real endpoint validates, so a
 successful test is evidence about the request shape, not a guarantee that a real order passes.
+The POST is never retried (see ``SignedHTTP``).
 """
 
 from __future__ import annotations
 
-import time
 from collections.abc import Callable, Mapping
 from typing import Any
 
 import httpx
 
-from hedge_fund.exchange.bingx_rest import _unwrap
-from hedge_fund.exchange.environment_guard import VST_PRIMARY_BASE_URL, build_guarded_client
-from hedge_fund.exchange.signing import build_query, sign_query
+from hedge_fund.exchange.environment_guard import VST_PRIMARY_BASE_URL
+from hedge_fund.exchange.signed_http import SignedHTTP
 
 TEST_ORDER_PATH = "/openApi/swap/v2/trade/order/test"
-API_KEY_HEADER = "X-BX-APIKEY"
 
 
 class BingXVSTTestOrderValidator:
@@ -36,13 +34,12 @@ class BingXVSTTestOrderValidator:
         secret: str,
         transport: httpx.BaseTransport | None = None,
         clock_ms: Callable[[], int] | None = None,
+        *,
+        http: SignedHTTP | None = None,
     ) -> None:
         if not api_key or not secret:
             raise ValueError("test-order validation needs both API key and secret")
-        self._api_key = api_key
-        self._secret = secret
-        self._http = build_guarded_client(transport)
-        self._clock_ms = clock_ms or (lambda: int(time.time() * 1000))
+        self._http = http or SignedHTTP(api_key, secret, transport, clock_ms=clock_ms)
 
     def close(self) -> None:
         self._http.close()
@@ -53,13 +50,9 @@ class BingXVSTTestOrderValidator:
     def __exit__(self, *exc: object) -> None:
         self.close()
 
+    def sync_server_time(self) -> int:
+        return self._http.sync_server_time()
+
     def validate(self, order: Mapping[str, str]) -> Any:
         """POST the order fields to the test endpoint, signed, parameters in the query string."""
-        params = dict(order)
-        params["timestamp"] = str(self._clock_ms())
-        query = build_query(params)
-        signature = sign_query(self._secret, query)
-        url = f"{self.base_url}{TEST_ORDER_PATH}?{query}&signature={signature}"
-        response = self._http.post(url, headers={API_KEY_HEADER: self._api_key})
-        response.raise_for_status()
-        return _unwrap(response.json(), TEST_ORDER_PATH)
+        return self._http.request("POST", TEST_ORDER_PATH, order)

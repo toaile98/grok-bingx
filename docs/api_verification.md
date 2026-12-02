@@ -77,7 +77,7 @@ Across all 1,263 VST USDT-M contracts, `tradeMinUSDT` is **2 USDT for every cont
 | `100410` | Rate limit exceeded | Backoff, shared limiter (plan 8.4) |
 | `100413` | API key missing or incorrect | Block signed calls |
 | `100419` | IP not in whitelist | Block signed calls |
-| `100421` | Timestamp mismatch | Check clock sync before retry |
+| `100421` | Timestamp mismatch | **Verified live** (local clock 60 s behind). `SignedHTTP` re-syncs the exchange clock offset and retries once |
 | `101204` / `101206` | Insufficient margin / balance | Reject intent, risk event |
 | `101400` | Parameter validation failed (amount below min, TP/SL mismatch, duplicate client ID) | Reject intent |
 | `101415` | Pair suspended from opening | Block entries on that symbol |
@@ -90,7 +90,9 @@ Across all 1,263 VST USDT-M contracts, `tradeMinUSDT` is **2 USDT for every cont
 
 Observed live: a request missing `timestamp` returns `{"code":109400,"msg":"Invalid parameters, err timestamp: This field is required."}`. The client maps any non-zero `code` to `BingXAPIError`.
 
-## 6. Signing (not yet verified against the server)
+## 6. Signing (verified against the VST server, 2026-12-02)
+
+Verified: signed GETs return `code 0`; wrong secret gives `100001`; missing key gives `100413`; a signed POST to the test endpoint with parameters in the query string is accepted (no form body needed); `recvWindow=5000` is accepted. Rules as originally taken from S4:
 
 From S4 (TypeScript reference):
 1. Build params, add `timestamp` (ms). Optional `recvWindow` (max 5000).
@@ -130,3 +132,26 @@ From S4 (TypeScript reference):
 - Funding history on VST (Sprint 4 finding): 30 days of BTC-USDT returned 51 settlements vs about 90 expected at 8h cadence, with a 320h hole. A 7-day window returned `data: null`. Client now treats `null` as an empty list. Funding in backtests is understated for VST data until this is resolved or flagged. Not a production signal.
 
 - Signed read-only check on VST (2026-12-02): balance, positions and position mode returned code 0; wrong secret gave 100001 and missing key gave 100413. Observations: VST balance asset VST with balance about 70,225 (not 10,000); one open ETH-USDT LONG 5.318 position; position mode reports dualSidePosition true (Hedge), while D-2 specifies One-way. Signing rules in section 6 are now verified against the server. Open-orders and tradingRules not yet checked. No orders were placed or changed.
+
+## 10. Lessons taken from a reference project (read-only review, 2026-12-02)
+
+A separate project of the operator (`Desktop\trade`, a signal-driven BingX bot) was read for its BingX connection layer. Nothing was copied wholesale and its `.env` was not opened. Its code supports a production host and Hedge mode; this project does neither.
+
+**Adopted in `exchange/signed_http.py`, `exchange/order_status.py`, `bingx_readonly_account.py`:**
+
+| Lesson | Result here |
+|---|---|
+| Sign with exchange time: local clock plus measured offset (RTT midpoint); re-sync and retry once on a timestamp rejection | Done. Live test: local clock 60 s behind, call succeeded, learned offset 60,175 ms. **The code VST returned was `100421`**, not `109400` as the reference assumed. Both trigger one re-sync |
+| GET retries with backoff on transport errors, 429, 5xx and transient codes `109500`/`110500`; POST never retried | Done, unit tested |
+| `100410`: parse "unblocked after <ms>" from the message and block that path locally until then | Done, unit tested. Not triggered live |
+| Minimum spacing between signed requests (default 0.5 s) | Done |
+| JSON/array parameters are signed raw and percent-encoded only in the URL (needed for `stopLoss`/`takeProfit`) | Done, unit tested. Not exercised live yet |
+| VST may ignore the `symbol` filter on `openOrders`; VST returns `{"orders": [...]}` | Client filters by symbol itself. The ignore-filter behaviour could not be reproduced with 0 open orders |
+| Status names vary (`PARTIALLYFILLED`, `CANCELLED`...) | `classify_order_status`; unknown values map to `UNKNOWN`, never filled or terminal |
+
+**Deliberately not adopted:** production host and LIVE mode; automatically forcing Hedge mode (conflicts with D-2 and the rule never to auto-switch); automatically setting margin type; `closeAllPositions` / `allOpenOrders` (kill-switch candidates, to be designed in Sprint 10); Telegram and AI driven execution.
+
+**Open items for Sprint 7 / 9 (need a real order, so not verifiable with the test endpoint):**
+- Client-order-id parameter name. The docs say `clientOrderID`; the reference sends `clientOrderId`. On the test endpoint, `clientOrderID` is echoed in one field only, while `clientOrderId` is echoed in both. Lookup by id (`GET /trade/order`) is unverified. BingX caps the id at 40 characters (per the reference).
+- Whether VST really returns account-wide `openOrders` when `symbol` is given.
+- Protective orders: the reference places `STOP_MARKET` with `closePosition=true` and replaces them with `cancelReplace`. Relevant to D-3 (exchange stop on the net position).

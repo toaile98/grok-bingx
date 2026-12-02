@@ -53,7 +53,14 @@ def test_account_class_has_no_write_methods() -> None:
         for name, member in inspect.getmembers(BingXVSTReadOnlyAccount, inspect.isfunction)
         if not name.startswith("_")
     }
-    assert public == {"close", "balance", "positions", "position_mode", "open_orders"}
+    assert public == {
+        "close",
+        "sync_server_time",
+        "balance",
+        "positions",
+        "position_mode",
+        "open_orders",
+    }
 
 
 def test_off_allowlist_path_is_refused_before_any_request() -> None:
@@ -85,7 +92,7 @@ def test_signed_request_carries_key_header_and_matching_signature() -> None:
     assert request.headers["X-BX-APIKEY"] == "the-key"
     params = dict(parse_qsl(urlsplit(str(request.url)).query, keep_blank_values=True))
     signature = params.pop("signature")
-    assert params == {"timestamp": "1234"}
+    assert params == {"timestamp": "1234", "recvWindow": "5000"}
     unsigned_query = build_query(params)
     assert signature == sign_query("the-secret", unsigned_query)
 

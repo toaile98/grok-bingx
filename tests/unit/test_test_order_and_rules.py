@@ -58,7 +58,7 @@ def test_test_order_posts_only_to_test_path_with_valid_signature() -> None:
     assert request.headers["X-BX-APIKEY"] == "the-key"
     params = dict(parse_qsl(urlsplit(str(request.url)).query))
     signature = params.pop("signature")
-    assert params == {**order, "timestamp": "77"}
+    assert params == {**order, "timestamp": "77", "recvWindow": "5000"}
     assert signature == sign_query("the-secret", build_query(params))
 
 

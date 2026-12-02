@@ -1,25 +1,24 @@
 """Signed, READ-ONLY account client for the BingX VST host.
 
-Scope (Sprint 2): balance, positions and position mode only. Every call is a GET. The set of
+Scope: balance, positions, position mode and open orders. Every call is a GET. The set of
 allowed paths is a hardcoded allowlist, so an order, leverage, transfer or VST-funding endpoint
-cannot be reached through this class even by mistake. Requests go through the same guarded
-httpx client as the public client, so only the VST allowlisted host is reachable.
+cannot be reached through this class even by mistake. Requests go through the guarded client,
+so only the VST allowlisted host is reachable.
 
 Credentials are passed in by the caller and are never logged or echoed. Error messages contain
-only the BingX code and message.
+only the BingX code and message. Signing, clock offset, retries and rate-limit cooldown are
+handled by :class:`~hedge_fund.exchange.signed_http.SignedHTTP`.
 """
 
 from __future__ import annotations
 
-import time
 from collections.abc import Callable, Mapping
 from typing import Any
 
 import httpx
 
-from hedge_fund.exchange.bingx_rest import _unwrap
-from hedge_fund.exchange.environment_guard import VST_PRIMARY_BASE_URL, build_guarded_client
-from hedge_fund.exchange.signing import build_query, sign_query
+from hedge_fund.exchange.environment_guard import VST_PRIMARY_BASE_URL
+from hedge_fund.exchange.signed_http import SignedHTTP
 
 BALANCE_PATH = "/openApi/swap/v3/user/balance"
 POSITIONS_PATH = "/openApi/swap/v2/user/positions"
@@ -30,8 +29,6 @@ OPEN_ORDERS_PATH = "/openApi/swap/v2/trade/openOrders"
 READ_ONLY_PATHS: frozenset[str] = frozenset(
     {BALANCE_PATH, POSITIONS_PATH, POSITION_MODE_PATH, OPEN_ORDERS_PATH}
 )
-
-API_KEY_HEADER = "X-BX-APIKEY"
 
 
 class ReadOnlyViolationError(RuntimeError):
@@ -49,11 +46,10 @@ class BingXVSTReadOnlyAccount:
         secret: str,
         transport: httpx.BaseTransport | None = None,
         clock_ms: Callable[[], int] | None = None,
+        *,
+        http: SignedHTTP | None = None,
     ) -> None:
-        self._api_key = api_key
-        self._secret = secret
-        self._http = build_guarded_client(transport)
-        self._clock_ms = clock_ms or (lambda: int(time.time() * 1000))
+        self._http = http or SignedHTTP(api_key, secret, transport, clock_ms=clock_ms)
 
     def close(self) -> None:
         self._http.close()
@@ -64,18 +60,19 @@ class BingXVSTReadOnlyAccount:
     def __exit__(self, *exc: object) -> None:
         self.close()
 
+    def sync_server_time(self) -> int:
+        """Measure the exchange clock offset; call once after creating the client."""
+        return self._http.sync_server_time()
+
+    @property
+    def clock_offset_ms(self) -> int:
+        """Exchange minus local clock, as last measured (0 until a sync happens)."""
+        return self._http.offset_ms
+
     def _signed_get(self, path: str, params: Mapping[str, str] | None = None) -> Any:
         if path not in READ_ONLY_PATHS:
             raise ReadOnlyViolationError(f"path {path!r} is not on the read-only allowlist")
-        all_params = dict(params or {})
-        all_params["timestamp"] = str(self._clock_ms())
-        query = build_query(all_params)
-        signature = sign_query(self._secret, query)
-        url = f"{self.base_url}{path}?{query}&signature={signature}"
-        headers = {API_KEY_HEADER: self._api_key} if self._api_key else {}
-        response = self._http.get(url, headers=headers)
-        response.raise_for_status()
-        return _unwrap(response.json(), path)
+        return self._http.request("GET", path, params)
 
     def balance(self) -> Any:
         return self._signed_get(BALANCE_PATH)
@@ -87,8 +84,17 @@ class BingXVSTReadOnlyAccount:
         return self._signed_get(POSITION_MODE_PATH)
 
     def open_orders(self, symbol: str | None = None) -> Any:
-        """Open orders as a list. VST returns ``{"orders": [...]}``, docs say a bare array."""
+        """Open orders as a list.
+
+        VST returns ``{"orders": [...]}`` (docs say a bare array), and a reference project saw VST
+        ignore the ``symbol`` filter and return account-wide orders. So when ``symbol`` is given
+        the result is filtered here as well; an order of another contract must never influence a
+        symbol-scoped decision.
+        """
         data = self._signed_get(OPEN_ORDERS_PATH, {"symbol": symbol} if symbol else None)
         if isinstance(data, dict) and isinstance(data.get("orders"), list):
-            return data["orders"]
+            data = data["orders"]
+        if symbol and isinstance(data, list):
+            wanted = symbol.strip().upper()
+            return [o for o in data if str(o.get("symbol", "")).strip().upper() == wanted]
         return data

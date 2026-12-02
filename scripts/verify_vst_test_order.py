@@ -1,8 +1,10 @@
 """Sprint 2 check: VST TEST order endpoint semantics. Creates no order (per BingX docs).
 
-Sends one signed POST to `/openApi/swap/v2/trade/order/test` with a BUY LIMIT on BTC-USDT priced
-at 50% of the last price, so it could never fill if it were ever real. Then checks, before and
-after, that no open order and no position appeared. If either changed, the script reports it.
+Sends signed POSTs to `/openApi/swap/v2/trade/order/test` with a BUY LIMIT on BTC-USDT priced
+at 50% of the last price, so it could never fill if it were ever real. Two requests differ only
+in the client-order-id parameter name (`clientOrderID` as documented, `clientOrderId` as another
+project uses), to see which one the exchange records. Before and after, the script checks that no
+open order and no position appeared. If either changed, it reports it.
 
 Usage (WSL venv, repo root):
     python scripts/verify_vst_test_order.py
@@ -27,6 +29,7 @@ from hedge_fund.exchange.bingx_test_order import BingXVSTTestOrderValidator  # n
 
 SYMBOL = "BTC-USDT"
 QUANTITY = "0.0001"  # BTC-USDT tradeMinQuantity on VST
+ID_PARAM_NAMES = ("clientOrderID", "clientOrderId")
 
 
 def _count(payload: object) -> int:
@@ -44,50 +47,58 @@ def main() -> int:
         return 2
 
     with BingXVSTClient() as public:
-        server_ms = public.server_time_ms()
         last = public.ticker(SYMBOL).last_price
     price = (last * Decimal("0.5")).quantize(Decimal("0.1"), rounding=ROUND_DOWN)
     print(f"{SYMBOL} last={last} test limit price={price} qty={QUANTITY}")
 
-    def clock() -> int:
-        return server_ms
-
-    with BingXVSTReadOnlyAccount(api_key, secret, clock_ms=clock) as acct:
+    with BingXVSTReadOnlyAccount(api_key, secret) as acct:
+        acct.sync_server_time()
         before_orders = _count(acct.open_orders())
         before_positions = _count(acct.positions())
     print(f"before: open_orders={before_orders} positions={before_positions}")
 
-    order = {
-        "symbol": SYMBOL,
-        "side": "BUY",
-        "positionSide": "BOTH",
-        "type": "LIMIT",
-        "quantity": QUANTITY,
-        "price": str(price),
-        "timeInForce": "GTC",
-        "clientOrderID": f"s2test{int(time.time() * 1000)}",
-    }
-    try:
-        with BingXVSTTestOrderValidator(api_key, secret, clock_ms=clock) as validator:
-            result = validator.validate(order)
-        print(f"test order response: {result}")
-        accepted = True
-    except BingXAPIError as exc:
-        print(f"test order rejected by validation: code={exc.code} msg={exc.msg}")
-        accepted = False
-    except httpx.HTTPStatusError as exc:
-        print(f"test order HTTP {exc.response.status_code}")
-        accepted = False
+    all_accepted = True
+    with BingXVSTTestOrderValidator(api_key, secret) as validator:
+        validator.sync_server_time()
+        for name in ID_PARAM_NAMES:
+            sent_id = f"s2{name[-2:].lower()}{int(time.time() * 1000)}"
+            order = {
+                "symbol": SYMBOL,
+                "side": "BUY",
+                "positionSide": "BOTH",
+                "type": "LIMIT",
+                "quantity": QUANTITY,
+                "price": str(price),
+                "timeInForce": "GTC",
+                name: sent_id,
+            }
+            try:
+                result = validator.validate(order)
+            except BingXAPIError as exc:
+                print(f"[{name}] rejected by validation: code={exc.code} msg={exc.msg}")
+                all_accepted = False
+                continue
+            except httpx.HTTPStatusError as exc:
+                print(f"[{name}] HTTP {exc.response.status_code}")
+                all_accepted = False
+                continue
+            echoed = result.get("order", {}) if isinstance(result, dict) else {}
+            print(
+                f"[{name}] accepted. sent id={sent_id!r}; "
+                f"echo clientOrderID={echoed.get('clientOrderID')!r} "
+                f"clientOrderId={echoed.get('clientOrderId')!r}"
+            )
 
-    with BingXVSTReadOnlyAccount(api_key, secret, clock_ms=clock) as acct:
+    with BingXVSTReadOnlyAccount(api_key, secret) as acct:
+        acct.sync_server_time()
         after_orders = _count(acct.open_orders())
         after_positions = _count(acct.positions())
     print(f"after:  open_orders={after_orders} positions={after_positions}")
 
     no_side_effect = after_orders == before_orders and after_positions == before_positions
-    print(f"test order accepted={accepted}")
-    print(f"no order or position created by the test call: {no_side_effect}")
-    return 0 if (accepted and no_side_effect) else 1
+    print(f"all test orders accepted={all_accepted}")
+    print(f"no order or position created by the test calls: {no_side_effect}")
+    return 0 if (all_accepted and no_side_effect) else 1
 
 
 if __name__ == "__main__":
