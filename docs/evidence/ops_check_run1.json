@@ -1,0 +1,202 @@
+{
+  "flat": true,
+  "completed": true,
+  "observations": [
+    {
+      "step": "startup",
+      "at_ms": 1796228190064,
+      "state": "READY",
+      "checks": {
+        "books_loaded": true,
+        "unsent_orders_settled": true,
+        "position_mode_one_way": true,
+        "contract_rules_match": true,
+        "books_match_exchange": true,
+        "no_symbol_blocked": true,
+        "market_data_fresh": true
+      },
+      "failed": [],
+      "notes": []
+    },
+    {
+      "step": "entry",
+      "at_ms": 1796228193023,
+      "state": "FILLED",
+      "order": "hf-1796228190240-00001"
+    },
+    {
+      "step": "after_entry",
+      "at_ms": 1796228194032,
+      "exchange": {
+        "net": "0.0002",
+        "stops": [
+          {
+            "id": "2128161405319864320",
+            "price": "57899.2",
+            "qty": "0.0002"
+          }
+        ]
+      }
+    },
+    {
+      "step": "stop_cancelled_behind_the_apps_back",
+      "at_ms": 1796228195467,
+      "exchange": {
+        "net": "0.0002",
+        "stops": []
+      }
+    },
+    {
+      "step": "kill_switch_report",
+      "at_ms": 1796228198585,
+      "summary": "entries blocked: True | cancelled orders: 0 | stops: BTC-USDT=ok | reconciled: True",
+      "clean": true
+    },
+    {
+      "step": "startup",
+      "at_ms": 1796228200763,
+      "state": "READY",
+      "checks": {
+        "books_loaded": true,
+        "unsent_orders_settled": true,
+        "position_mode_one_way": true,
+        "contract_rules_match": true,
+        "books_match_exchange": true,
+        "no_symbol_blocked": true,
+        "market_data_fresh": true
+      },
+      "failed": [],
+      "notes": [
+        "kill switch is on: sprint 10 ops check (test)"
+      ]
+    },
+    {
+      "step": "tick",
+      "at_ms": 1796228204732,
+      "healthy": true,
+      "problems": [],
+      "equity": "99.992831",
+      "gross": "0.1193785582488408594012104728",
+      "reconciled": true
+    },
+    {
+      "step": "exit",
+      "at_ms": 1796228205988,
+      "state": "FILLED"
+    },
+    {
+      "step": "cleanup",
+      "at_ms": 1796228207976,
+      "closed_with_reduce_only": 0,
+      "stops_cancelled": 0,
+      "flat": true
+    }
+  ],
+  "checks": [
+    {
+      "name": "startup is READY on a flat account",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "entries are possible after startup",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "one exchange stop covers the position",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "the stop is really gone before the workflow",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "workflow report is clean",
+      "passed": true,
+      "detail": "entries blocked: True | cancelled orders: 0 | stops: BTC-USDT=ok | reconciled: True"
+    },
+    {
+      "name": "the workflow put the stop back, covering the whole position",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "the position was kept (HOLD_AND_PROTECT)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "a new entry is refused while the switch is on",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "a CRITICAL alert was raised",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "the stop id is stored in the database",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "books rebuilt from the database match the exchange",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "the kill switch survived the restart",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "startup is READY but with restrictions",
+      "passed": true,
+      "detail": "kill switch is on: sprint 10 ops check (test)"
+    },
+    {
+      "name": "the workflow ran again in the new process",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "kill switch is off after the resume",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "entries are allowed again",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "the tick found the exchange and the books in agreement",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "the health snapshot is healthy",
+      "passed": true,
+      "detail": "[]"
+    },
+    {
+      "name": "an equity snapshot was stored",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "exit filled and the exchange is flat",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "no stop left on the exchange",
+      "passed": true,
+      "detail": ""
+    }
+  ]
+}

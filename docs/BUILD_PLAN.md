@@ -41,7 +41,7 @@ tests before trust, one strategy end-to-end before the other four.
 | 7 | Order Manager | **Done against a simulated exchange** (`docs/order_manager.md`); nothing here can reach an exchange; the VST adapter is Sprint 9 |
 | 8 | Remaining strategies (one at a time) | Not started |
 | 9 | VST integration | **Adapter and end-to-end Order Manager run verified on VST** (`docs/vst_integration.md`); a fired stop's report shape is still unobserved |
-| 10 | Monitoring / recovery / kill switch | **Built and tested offline** (`docs/operations.md`); not yet run against VST; no main loop yet |
+| 10 | Monitoring / recovery / kill switch | **Built, tested offline and checked on VST** (`docs/operations.md`, `scripts/vst_ops_check.py`); no main loop yet; Telegram not tried |
 | 11 | Demo stability run | Not started |
 
 ## Sprint 1 - Foundation
@@ -208,7 +208,8 @@ the safety-relevant decisions of this sprint.
 - [x] `monitoring/health.py` and `monitoring/alerts.py`: health snapshot, equity snapshots, edge-triggered de-duplicated alerts, Telegram sink (one hardcoded host, no URL or token in errors), failing sinks isolated
 - [x] `execution/supervisor.py`: one tick = limits, kill-switch check, scheduled reconciliation (alerts when an exchange stop fired), health
 - [x] Tests: 54 new (restart and replay, stop that fired while down, kill switch workflow and resume refusals, health, alerts, Telegram without leaking the token, static host check); suite 426 passed, ruff and mypy --strict clean
-- [ ] Not done: run against VST, real Telegram message, a main loop that calls `tick`, API latency/error metrics, database backup and disk checks (details in `docs/operations.md` section 7)
+- [x] `scripts/vst_ops_check.py` (needs `--i-approve-vst-demo-orders`; same flow offline in `tests/execution/test_ops_check_script.py`): one approved live run on VST passed every check (startup READY, stop cancelled behind our back and restored by the kill-switch workflow, restart from the database only, resume, supervisor tick, flat); evidence `docs/evidence/ops_check_run1.json`
+- [ ] Not done: real Telegram message (token not configured), a main loop that calls `tick`, API latency/error metrics, database backup and disk checks (details in `docs/operations.md` section 7)
 
 Review points: the `HOLD_AND_PROTECT` policy, the rule that startup never clears a kill switch, and the new notification host (`api.telegram.org`) are the safety-relevant decisions of this sprint.
 

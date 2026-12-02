@@ -1,7 +1,9 @@
 # Operations: startup, kill switch, monitoring (Sprint 10)
 
-Everything here is tested offline against the simulated exchange. None of it has been run against
-VST yet (see section 7). Plan references: sections 6.4, 13.
+Everything here is tested offline against the simulated exchange. Startup, the kill-switch workflow,
+restart recovery and one supervisor tick were also run on VST on 2026-12-02 with
+`scripts/vst_ops_check.py` (evidence: `docs/evidence/ops_check_run1.json`, see section 7).
+Plan references: sections 6.4, 13.
 
 ## 1. What survives a restart
 
@@ -90,8 +92,14 @@ an exchange stop that fired and alerts), health snapshot. It never opens a posit
 
 ## 7. Open items
 
-* Not run against VST: startup, kill switch and supervisor against the real gateway. The risky part
-  is only reading and the stop checks already seen in the end-to-end runs, but it has not been done.
+* Run on VST (`scripts/vst_ops_check.py`, one approved live run, all checks passed, flat at the end):
+  startup READY on the real account; a stop cancelled behind the app's back was put back by the
+  kill-switch workflow with the whole position's quantity; entries refused while the switch was on;
+  a second process built only from the database kept the kill switch, matched the exchange and
+  reached READY with the restriction noted; resume, one supervisor tick (reconciled, healthy,
+  equity snapshot stored), exit, flat. Found while reading: the newest kline row is the bar still in
+  progress, so the freshness probe uses the newest closed bar. Not exercised live: a stop that fired
+  while the process was down.
 * Telegram delivery has not been tried with the real token.
 * Nothing calls `tick` on a timer yet: there is no main loop. That belongs with the first strategy
   that runs end to end (Sprint 8) and the multi-day run (Sprint 11).
