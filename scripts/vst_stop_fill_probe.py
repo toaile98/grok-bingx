@@ -68,6 +68,7 @@ PRICE_STEP = Decimal("0.1")
 MIN_DISTANCE = Decimal("0.0005")
 MAX_DISTANCE = Decimal("0.005")
 MAX_WAIT_S = 1800.0
+SETTLE_READS = 6  # extra reads after a flat position, before a fill is called unreported
 
 
 def _stop_rows(rows: Any) -> list[dict[str, Any]]:
@@ -161,6 +162,17 @@ def probe(
     if fill is None and not flat:
         result["outcome"] = "not_fired"
         return result
+
+    # The position can go flat a moment before the order shows FILLED (run 1 on 2026-12-03:
+    # the first read after the flat position was None, the next read returned the fill). Keep
+    # reading for a while before calling the fill unreported.
+    late_reads = 0
+    while fill is None and flat and late_reads < SETTLE_READS:
+        sleep(tick_s)
+        late_reads += 1
+        fill = gateway.pop_stop_fill(SYMBOL)
+        print(f"settle read {late_reads}: fill={fill is not None}")
+    result["late_reads"] = late_reads
 
     result["fill"] = _fill_dict(fill)
     result["stop_by_id"] = (

@@ -74,10 +74,16 @@ A POST or DELETE is never retried by the HTTP layer. Reads are retried with back
 
 ## 5. Still open
 
-1. **How a fired stop is reported.** The exchange refuses a stop above the market (110411), so a stop
-   cannot be fired on purpose without waiting for a real move. `pop_stop_fill` reads the stop order by
-   id and expects `status=FILLED`, `executedQty`, `avgPrice`, `commission` and `updateTime`; this is
-   unverified. If the shape differs the symbol stays blocked and the position needs an operator.
+1. **How a fired stop is reported.** ANSWERED (stop-fill probe, `docs/evidence/stop_fill_probe.json`,
+   2026-12-03): a fired stop is a new order (`orderId`) whose `triggerOrderId` is the id the stop was
+   placed with. Querying the placed id returns the fired row: `status` FILLED, `executedQty` 0.0001,
+   `avgPrice` (fill price, slightly below the stop price), `commission` negative (paid), `updateTime`,
+   `reduceOnly` true, `closePosition` empty. `pop_stop_fill` parses that row (replay test in
+   `tests/execution/test_stop_fill_probe.py`). The position went flat before the order showed FILLED:
+   the first read after the flat position returned nothing, the next one returned the fill. The
+   gateway keeps the stop id until a fill is seen, so the report is late, not lost. The Order Manager
+   must keep reading after a flat position, not block on the first empty read. The probe's settle
+   reads do this; the Order Manager's reconcile path has not been checked for it yet.
 2. **Does a `closePosition` stop follow the position when it grows?** ANSWERED, NO (end-to-end run 1,
    `docs/evidence/e2e_run1_stop_does_not_follow.json`): after a second lot was bought the stop still
    showed `origQty` 0.0002 for a 0.0004 position, and it stayed 0.0004 after the position shrank to
@@ -118,6 +124,13 @@ order by its exchange id are recorded beside it. Outcomes: `fired_reported`, `fi
 clean-up always runs. Without `--i-approve-vst-demo-orders` it is read-only. It cannot force a fill:
 a stop fires only when the price trades through it, so the wait may end with `not_fired`.
 The same branches run offline in `tests/execution/test_stop_fill_probe.py` against the fake.
+
+Live run 1 (2026-12-03, default settings, approved): the stop was at 59312.7 and fired; the position
+went flat at poll 62 (about 10 min). The first read after the flat position was empty, so that run
+labelled the outcome `fired_not_reported`. The raw record (`stop_by_id`, the fired row) shows the
+fill, and the second read returned it. The probe now keeps reading after a flat position (up to six
+settle reads, field `late_reads`) before calling a fill unreported. That run's JSON predates the
+settle reads; it is kept as recorded.
 
 ## 6. Running the verification again
 

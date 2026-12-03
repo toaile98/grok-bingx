@@ -1,0 +1,507 @@
+{
+  "symbol": "BTC-USDT",
+  "run_id": "96265788",
+  "stop_price": "59312.7",
+  "last": "59372.1",
+  "distance": "0.001",
+  "entry_status": "FILLED",
+  "entry_filled": "0.0001",
+  "stop_order_id": "2128319111125098496",
+  "polls": [
+    {
+      "poll": 1,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 2,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 3,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 4,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 5,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 6,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 7,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 8,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 9,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 10,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 11,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 12,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 13,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 14,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 15,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 16,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 17,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 18,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 19,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 20,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 21,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 22,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 23,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 24,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 25,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 26,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 27,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 28,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 29,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 30,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 31,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 32,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 33,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 34,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 35,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 36,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 37,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 38,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 39,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 40,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 41,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 42,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 43,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 44,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 45,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 46,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 47,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 48,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 49,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 50,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 51,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 52,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 53,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 54,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 55,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 56,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 57,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 58,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 59,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 60,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 61,
+      "fill_reported": false,
+      "flat": false,
+      "stop_open": true
+    },
+    {
+      "poll": 62,
+      "fill_reported": false,
+      "flat": true,
+      "stop_open": false
+    }
+  ],
+  "fill": null,
+  "stop_by_id": {
+    "order": {
+      "symbol": "BTC-USDT",
+      "orderId": 2128322084938452992,
+      "side": "SELL",
+      "positionSide": "BOTH",
+      "type": "STOP_MARKET",
+      "origQty": "0.0001",
+      "price": "0",
+      "executedQty": "0.0001",
+      "avgPrice": "59310.0",
+      "cumQuote": "6",
+      "stopPrice": "59312.7",
+      "profit": "-0.0062",
+      "commission": "-0.002966",
+      "status": "FILLED",
+      "time": 1796266502000,
+      "updateTime": 1796266502000,
+      "clientOrderId": "",
+      "leverage": "34X",
+      "takeProfit": {
+        "type": "",
+        "quantity": 0,
+        "stopPrice": 0,
+        "price": 0,
+        "workingType": "",
+        "stopGuaranteed": ""
+      },
+      "stopLoss": {
+        "type": "",
+        "quantity": 0,
+        "stopPrice": 0,
+        "price": 0,
+        "workingType": "",
+        "stopGuaranteed": ""
+      },
+      "advanceAttr": 0,
+      "positionID": 0,
+      "takeProfitEntrustPrice": 0,
+      "stopLossEntrustPrice": 0,
+      "orderType": "",
+      "workingType": "MARK_PRICE",
+      "onlyOnePosition": true,
+      "reduceOnly": true,
+      "postOnly": false,
+      "stopGuaranteed": "false",
+      "triggerOrderId": 2128319111125098496,
+      "trailingStopRate": 0,
+      "trailingStopDistance": 0,
+      "is_twap": false,
+      "mainOrderId": "",
+      "priceRate": "",
+      "actPrice": "",
+      "closePosition": ""
+    }
+  },
+  "stop_left_after_fire": false,
+  "second_read_is_none": false,
+  "outcome": "fired_not_reported",
+  "flat": true,
+  "steps": [
+    {
+      "step": "stop_by_id",
+      "at_ms": 1796266501652,
+      "response": {
+        "order": {
+          "symbol": "BTC-USDT",
+          "orderId": 2128322084938452992,
+          "side": "SELL",
+          "positionSide": "BOTH",
+          "type": "STOP_MARKET",
+          "origQty": "0.0001",
+          "price": "0",
+          "executedQty": "0.0001",
+          "avgPrice": "59310.0",
+          "cumQuote": "6",
+          "stopPrice": "59312.7",
+          "profit": "-0.0062",
+          "commission": "-0.002966",
+          "status": "FILLED",
+          "time": 1796266502000,
+          "updateTime": 1796266502000,
+          "clientOrderId": "",
+          "leverage": "34X",
+          "takeProfit": {
+            "type": "",
+            "quantity": 0,
+            "stopPrice": 0,
+            "price": 0,
+            "workingType": "",
+            "stopGuaranteed": ""
+          },
+          "stopLoss": {
+            "type": "",
+            "quantity": 0,
+            "stopPrice": 0,
+            "price": 0,
+            "workingType": "",
+            "stopGuaranteed": ""
+          },
+          "advanceAttr": 0,
+          "positionID": 0,
+          "takeProfitEntrustPrice": 0,
+          "stopLossEntrustPrice": 0,
+          "orderType": "",
+          "workingType": "MARK_PRICE",
+          "onlyOnePosition": true,
+          "reduceOnly": true,
+          "postOnly": false,
+          "stopGuaranteed": "false",
+          "triggerOrderId": 2128319111125098496,
+          "trailingStopRate": 0,
+          "trailingStopDistance": 0,
+          "is_twap": false,
+          "mainOrderId": "",
+          "priceRate": "",
+          "actPrice": "",
+          "closePosition": ""
+        }
+      }
+    }
+  ]
+}

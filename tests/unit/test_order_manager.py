@@ -10,7 +10,7 @@ from hedge_fund.backtesting.models import InstrumentRules
 from hedge_fund.config.models import RiskFile, RiskParams
 from hedge_fund.database.connection import create_db_engine, create_session_factory
 from hedge_fund.database.models import Base
-from hedge_fund.execution.gateway import ExchangeOrder, OrderRequest
+from hedge_fund.execution.gateway import ExchangeOrder, OrderRequest, StopFill
 from hedge_fund.execution.order_manager import (
     BotRequest,
     OrderManager,
@@ -403,6 +403,34 @@ def test_a_stop_that_fired_while_the_app_was_away_flattens_every_bot_and_pauses_
     assert any(e.kind == "exchange_stop_triggered" for e in env.state.events)
     stop_rows = [a for a in env.store.allocations() if a.reason == "exchange_stop"]
     assert len(stop_rows) == 1 and stop_rows[0].price == D(95)
+
+
+def test_a_stop_fill_reported_one_read_late_blocks_once_then_books_on_the_next_reconcile(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Seen on VST (2026-12-03): the position went flat a moment before the stop order showed FILLED.
+    # The first read after the flat position is empty; the next scheduled reconcile reads again.
+    env = make_env(tmp_path)
+    env.manager.submit_batch(S, [entry_req(env, "a", "5")], MARKS)
+    env.sim.set_price(S, D(95), time_ms=T + 5000)
+    real_pop = env.sim.pop_stop_fill
+    empty_once = [True]
+
+    def late_read(symbol: str) -> StopFill | None:
+        if empty_once[0]:
+            empty_once[0] = False
+            return None
+        return real_pop(symbol)
+
+    monkeypatch.setattr(env.sim, "pop_stop_fill", late_read)
+    first = env.manager.reconcile()
+    assert not first.ok and S in first.differences
+    assert not env.state.exchange_state_known  # entries stay refused until a clean reconcile
+    assert env.ledger.account("a").positions  # not booked yet
+    second = env.manager.reconcile()
+    assert second.ok and len(second.closed_trades) == 1
+    assert not env.ledger.account("a").positions
+    assert env.state.exchange_state_known
 
 
 def test_a_position_the_books_cannot_explain_blocks_entries_until_it_clears(tmp_path: Path) -> None:
