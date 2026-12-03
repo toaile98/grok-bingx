@@ -17,7 +17,15 @@ RULES = InstrumentRules("BTC-USDT", 4, D("0.0001"), D(2), D("0.0002"), D("0.0005
 
 
 def params() -> RiskParams:
+    # The engine's arithmetic is tested with fixed numbers (1% risk, 10x), not with the production
+    # config, which the owner tightens over time (see tests/safety/test_risk_config_ratchet.py).
     raw = yaml.safe_load(Path("config/risk.yaml").read_text(encoding="utf-8"))
+    raw["risk"].update(
+        risk_per_trade=0.01,
+        risk_per_trade_config_max=0.05,
+        hard_max_risk_per_trade=0.10,
+        max_leverage=10,
+    )
     return RiskFile.model_validate(raw).risk
 
 

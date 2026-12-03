@@ -3,11 +3,12 @@
 # and safety tests are approved (plan section 6).
 risk:
   basis: virtual_account_equity
-  risk_per_trade: 0.01              # risk budget, 1% of virtual account equity
-  risk_per_trade_config_max: 0.05   # ceiling for any configured value (5%)
+  risk_per_trade: 0.005             # risk budget, 0.5% of virtual account equity
+  risk_per_trade_config_max: 0.01   # ceiling for any configured value (1%)
   max_loss_multiple: 2.0            # max realized loss = 200% of risk budget
-  hard_max_risk_per_trade: 0.10     # absolute guard: 5% budget x 2.0
-  max_leverage: 10                  # test cap; actual leverage derived from sizing
+  hard_max_risk_per_trade: 0.02     # absolute guard: 1% budget x 2.0
+  max_leverage: 2                   # cap; actual leverage derived from sizing
+  # Tightened on 2026-12-03 from 1% / 5% / 10% / 10x with the owner's approval (D-M6).
   max_positions_per_bot: 2
   require_stop_loss: true
   allow_martingale: false

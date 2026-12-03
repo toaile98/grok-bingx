@@ -92,7 +92,8 @@ def test_the_script_cap_stops_an_entry_that_is_too_large(
 ) -> None:
     fake = fake_exchange()
     flow, _api = build(script, tmp_path, fake)
-    monkeypatch.setattr(script.e2e, "MAX_QUANTITY_PER_BOT", D("0.0001"))
+    # below the smallest tradable size (0.0001), so any approved entry exceeds the cap
+    monkeypatch.setattr(script.e2e, "MAX_QUANTITY_PER_BOT", D("0.00005"))
     completed, flat = script.run_flow(flow)
     assert not completed and flat
     assert not [r for r in fake.requests if r[0] == "POST" and r[1].endswith("/trade/order")]

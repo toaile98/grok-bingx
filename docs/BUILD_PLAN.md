@@ -13,7 +13,7 @@ tests before trust, one strategy end-to-end before the other four.
 | Virtual capital | = USDT-M Futures balance of the VST account, read once at init then frozen; split 20% per bot. Paper/backtest fallback: `paper_initial_equity: 10000`. |
 | Risk budget | `risk_per_trade` default 1% of Virtual Account equity; configurable, ceiling 5%. |
 | Max loss | 200% of the risk budget (`max_loss_multiple: 2.0`); realized loss above it = risk event + bot pause. |
-| Leverage | Derived from sizing (`notional / bot equity`), capped by `max_leverage: 10`. Never chosen by a strategy. |
+| Leverage | Derived from sizing (`notional / bot equity`), capped by `max_leverage: 2` (tightened from 10 on 2026-12-03, decision D-M6; risk per trade now 0.5% default, 1% ceiling, 2% hard guard, pinned by `tests/safety/test_risk_config_ratchet.py`). The frozen strategy specs and backtest results were written at 1% / 10x and stay as they are; they describe those settings, not the live ones. Never chosen by a strategy. |
 | Portfolio caps | Multiples of portfolio equity: gross 5.0, net 3.0, per-symbol 2.0 (test values). |
 | Platform | Windows 10/11 + PowerShell + VS Code/Cursor, Python 3.12. |
 

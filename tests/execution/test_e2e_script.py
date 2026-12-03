@@ -95,7 +95,8 @@ def test_the_whole_script_completes_and_every_check_passes(
 def test_the_script_never_sends_more_than_its_cap(
     script: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(script, "MAX_QUANTITY_PER_BOT", D("0.0001"))
+    # below the smallest tradable size (0.0001), so any approved entry exceeds the cap
+    monkeypatch.setattr(script, "MAX_QUANTITY_PER_BOT", D("0.00005"))
     fake = fake_exchange()
     run = build(script, tmp_path, fake)
     completed, flat = script.run_all(run)

@@ -27,7 +27,7 @@ def test_repo_config_loads() -> None:
     cfg = load_config(REPO_CONFIG)
     assert len(cfg.bots) == 5
     assert sum(cfg.system.portfolio.allocation.values()) == Decimal(1)
-    assert cfg.risk.risk.risk_per_trade == Decimal("0.01")
+    assert cfg.risk.risk.risk_per_trade == Decimal("0.005")
     assert cfg.risk.risk.max_loss_multiple == Decimal("2.0")
     assert cfg.system.execution.allow_live_trading is False
     assert all(not b.enabled for b in cfg.bots.values())
