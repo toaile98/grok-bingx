@@ -106,3 +106,19 @@ an exchange stop that fired and alerts), health snapshot. It never opens a posit
 * Database backup and disk-space checks (plan section 13) are not built.
 * Exchange API latency, error and rate-limit metrics are not collected.
 * A fired stop's report shape on VST is still unobserved (docs/vst_integration.md section 5).
+
+## 8. Local dashboard (read-only)
+
+`python scripts/dashboard.py` (WSL venv, repo root) serves a monitoring page on
+`http://127.0.0.1:8765` (`--port` to change it). It reads only local files: `data/paper/*`,
+`data/market.db` (opened read-only), `config/bots/*.yaml`, `docs/strategies/*.md`,
+`docs/BUILD_PLAN.md` and `docs/reports/*.md`. It shows the forward window, runner health
+(`OK` / `STALE` after 3 hours without a run), each bot's verdict, enabled flag and forward
+numbers, market-data freshness for the tracked 1h and 4h series, the runner log, sprint
+progress, open items and the latest daily report. It refreshes every 30 seconds.
+
+Safety properties, all checked by `tests/safety/test_dashboard_read_only.py` and
+`tests/dashboard/`: binds loopback only, accepts only GET and only a loopback `Host` header,
+serves two fixed routes (`/` and `/api/status`), imports no exchange, execution, messaging or
+network-client code, never writes a file, and loads nothing from outside in the page.
+A red banner appears if any bot is ever `enabled: true`.

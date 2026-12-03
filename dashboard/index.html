@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hedge Fund - Paper Dashboard</title>
+<style>
+  :root {
+    --bg: #0b0d10; --panel: #12161b; --line: #232a33; --text: #e6e9ee; --dim: #8a94a3;
+    --ok: #3ddc84; --warn: #f5b942; --bad: #ff5c5c; --blue: #5aa9ff; --violet: #b18cff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 14px 22px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 18px; letter-spacing: .3px; }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px;
+    border: 1px solid var(--line); color: var(--dim); }
+  .badge.ok { color: var(--ok); border-color: var(--ok); }
+  .badge.warn { color: var(--warn); border-color: var(--warn); }
+  .badge.bad { color: var(--bad); border-color: var(--bad); }
+  .badge.blue { color: var(--blue); border-color: var(--blue); }
+  .badge.violet { color: var(--violet); border-color: var(--violet); }
+  main { padding: 18px 22px 40px; display: grid; gap: 16px; max-width: 1280px; margin: 0 auto; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .panel h2 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: 1px;
+    color: var(--dim); font-weight: 600; }
+  .big { font-size: 28px; font-weight: 700; }
+  .sub { color: var(--dim); font-size: 12px; margin-top: 2px; }
+  .bar { height: 6px; border-radius: 4px; background: var(--line); margin-top: 10px; overflow: hidden; }
+  .bar > div { height: 100%; background: var(--blue); }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }
+  .row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+    padding: 9px 0; border-top: 1px solid var(--line); }
+  .row:first-of-type { border-top: 0; }
+  .row .name { font-weight: 600; }
+  .row .meta { color: var(--dim); font-size: 12px; margin-top: 2px; }
+  .right { text-align: right; white-space: nowrap; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px;
+    background: var(--dim); }
+  .dot.ok { background: var(--ok); } .dot.warn { background: var(--warn); }
+  .dot.bad { background: var(--bad); } .dot.wip { background: var(--blue); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--dim); font-weight: 600; font-size: 11px;
+    text-transform: uppercase; letter-spacing: .8px; padding: 4px 6px; }
+  td { padding: 5px 6px; border-top: 1px solid var(--line); }
+  pre { margin: 0; white-space: pre-wrap; word-break: break-word; font-size: 12px; color: #c4cbd6; }
+  .log { max-height: 240px; overflow: auto; }
+  .pos { color: var(--ok); } .neg { color: var(--bad); }
+  details summary { cursor: pointer; color: var(--dim); }
+  ul { margin: 0; padding-left: 18px; } li { margin: 4px 0; font-size: 13px; }
+  .banner { border: 1px solid var(--ok); color: var(--ok); border-radius: 10px; padding: 8px 14px;
+    font-size: 12px; }
+  .banner.bad { border-color: var(--bad); color: var(--bad); }
+  .err { color: var(--bad); }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Grok BingX Hedge Fund <span class="badge ok">PAPER ONLY</span></h1>
+    <div class="sub">Demo VST - chỉ đọc file local - không đặt lệnh</div></div>
+  <div class="right"><div id="clock" class="big" style="font-size:20px"></div>
+    <div id="updated" class="sub"></div></div>
+</header>
+<main>
+  <div id="safety" class="banner"></div>
+  <div id="error" class="err"></div>
+  <section class="stats" id="stats"></section>
+  <section class="grid2">
+    <div class="panel"><h2>Bots</h2><div id="bots"></div></div>
+    <div class="panel"><h2>Dữ liệu thị trường</h2><div id="data"></div></div>
+  </section>
+  <section class="grid2">
+    <div class="panel"><h2>Log runner (loop.log)</h2><div class="log"><pre id="loop"></pre></div>
+      <h2 style="margin-top:14px">Thu thập bar (paper.log)</h2><div class="log"><pre id="collect"></pre></div></div>
+    <div class="panel"><h2>Tiến độ (BUILD_PLAN)</h2><div id="sprints"></div></div>
+  </section>
+  <section class="grid2">
+    <div class="panel"><h2>Việc còn mở</h2><ul id="open"></ul></div>
+    <div class="panel"><h2>Báo cáo mới nhất</h2>
+      <details><summary id="reportname">chưa có</summary><pre id="report"></pre></details></div>
+  </section>
+</main>
+<script>
+"use strict";
+const REFRESH_MS = 30000;
+let lastFetch = null;
+
+function el(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined && text !== null) node.textContent = String(text);
+  return node;
+}
+function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+function num(value) { const n = parseFloat(value); return Number.isFinite(n) ? n : 0; }
+function money(n) { return (n >= 0 ? "+" : "") + n.toFixed(2); }
+function sign(n) { return n > 0 ? "pos" : n < 0 ? "neg" : ""; }
+function ago(minutes) {
+  if (minutes === null || minutes === undefined) return "chưa rõ";
+  if (minutes < 60) return minutes + " phút trước";
+  return (minutes / 60).toFixed(1) + " giờ trước";
+}
+function stat(title, big, sub, cls) {
+  const box = el("div", "panel");
+  box.appendChild(el("h2", "", title));
+  box.appendChild(el("div", "big " + (cls || ""), big));
+  if (sub) box.appendChild(el("div", "sub", sub));
+  return box;
+}
+function verdictBadge(bot) {
+  const map = { failed: ["bad", "FAILED" + (bot.score ? " " + bot.score : "")],
+    blocked: ["warn", "BLOCKED"], approved: ["blue", "APPROVED"], draft: ["", "DRAFT"] };
+  const [cls, label] = map[bot.verdict] || ["", bot.verdict];
+  return el("span", "badge " + cls, label);
+}
+
+function render(s) {
+  const safety = document.getElementById("safety");
+  safety.className = "banner" + (s.safety.all_disabled ? "" : " bad");
+  safety.textContent = s.safety.all_disabled
+    ? "AN TOÀN: mọi bot đang enabled=false. Trang này không có đường gửi lệnh."
+    : "CHÚ Ý: bot đang bật: " + s.safety.bots_enabled.join(", ");
+
+  const stats = document.getElementById("stats");
+  clear(stats);
+  const w = s.window;
+  const winBox = stat("Cửa sổ forward",
+    w ? (w.started ? w.days_left + " ngày còn lại" : "bắt đầu " + w.start) : "chưa có",
+    w ? w.start + " -> " + w.end + " (UTC)" : "");
+  if (w) { const bar = el("div", "bar"); const fill = el("div"); fill.style.width = w.progress_pct + "%";
+    bar.appendChild(fill); winBox.appendChild(bar); }
+  stats.appendChild(winBox);
+
+  const r = s.runner;
+  const rcls = r.state === "ok" ? "pos" : r.state === "stale" ? "neg" : "";
+  stats.appendChild(stat("Runner", r.state.toUpperCase(),
+    "lần cuối: " + ago(r.age_minutes) + " - lỗi: " + r.failed_runs, rcls));
+
+  let trades = 0, net = 0;
+  s.bots.forEach(b => { if (b.forward) { trades += b.forward.trades || 0; net += num(b.forward.net_pnl); } });
+  stats.appendChild(stat("Lệnh forward đã đóng", trades, "gộp 3 bot, cần >= 30 mới đủ (F1)"));
+  stats.appendChild(stat("PnL ròng forward", money(net) + " VUSDT", "paper, sau phí và slippage", sign(net)));
+
+  const bots = document.getElementById("bots");
+  clear(bots);
+  s.bots.forEach(b => {
+    const row = el("div", "row");
+    const left = el("div");
+    const name = el("div", "name", b.name + " ");
+    name.appendChild(verdictBadge(b));
+    name.appendChild(document.createTextNode(" "));
+    name.appendChild(el("span", "badge " + (b.enabled ? "bad" : ""), b.enabled ? "ENABLED" : "disabled"));
+    left.appendChild(name);
+    if (b.forward) {
+      b.forward.symbols.forEach(sym => {
+        const extra = sym.open ? " - đang mở: " + sym.open : "";
+        left.appendChild(el("div", "meta", sym.symbol + ": " + sym.status + extra));
+      });
+    } else {
+      left.appendChild(el("div", "meta", "không có forward (chưa có logic)"));
+    }
+    row.appendChild(left);
+    const right = el("div", "right");
+    if (b.forward) {
+      right.appendChild(el("div", "", (b.forward.trades || 0) + " lệnh"));
+      const pnl = num(b.forward.net_pnl);
+      right.appendChild(el("div", sign(pnl), money(pnl)));
+      right.appendChild(el("div", "meta", "PF " + (b.forward.profit_factor === null ? "-" : b.forward.profit_factor)));
+    }
+    row.appendChild(right);
+    bots.appendChild(row);
+  });
+
+  const data = document.getElementById("data");
+  clear(data);
+  if (!s.data.available) {
+    data.appendChild(el("div", "meta", "không đọc được data/market.db"));
+  } else {
+    const table = el("table");
+    const head = el("tr");
+    ["Symbol", "TF", "Bars", "Bar cuối (UTC)", "Tuổi"].forEach(h => head.appendChild(el("th", "", h)));
+    table.appendChild(head);
+    s.data.rows.forEach(d => {
+      const tr = el("tr");
+      const state = d.tracked ? (d.fresh ? "ok" : "bad") : "";
+      const first = el("td"); first.appendChild(el("span", "dot " + state)); first.appendChild(document.createTextNode(d.symbol));
+      tr.appendChild(first);
+      tr.appendChild(el("td", "", d.timeframe + (d.tracked ? "" : " (tĩnh)")));
+      tr.appendChild(el("td", "", d.bars));
+      tr.appendChild(el("td", "", d.last_bar ? d.last_bar.replace("T", " ").slice(0, 16) : "-"));
+      tr.appendChild(el("td", d.tracked && !d.fresh ? "neg" : "", d.age_hours === null ? "-" : d.age_hours + "h"));
+      table.appendChild(tr);
+    });
+    data.appendChild(table);
+  }
+
+  document.getElementById("loop").textContent = r.loop_tail.join("\n") || "(trống)";
+  document.getElementById("collect").textContent = r.collect_tail.join("\n") || "(trống)";
+  document.querySelectorAll(".log").forEach(box => { box.scrollTop = box.scrollHeight; });
+
+  const sprints = document.getElementById("sprints");
+  clear(sprints);
+  s.plan.sprints.forEach(sp => {
+    const row = el("div", "row");
+    const left = el("div");
+    const title = el("div", "name");
+    title.appendChild(el("span", "dot " + (sp.state === "done" ? "ok" : sp.state === "wip" ? "wip" : "")));
+    title.appendChild(document.createTextNode("Sprint " + sp.n + " - " + sp.name));
+    left.appendChild(title);
+    left.appendChild(el("div", "meta", sp.status));
+    row.appendChild(left);
+    sprints.appendChild(row);
+  });
+
+  const open = document.getElementById("open");
+  clear(open);
+  s.plan.open_items.forEach(item => open.appendChild(el("li", "", item)));
+  if (!s.plan.open_items.length) open.appendChild(el("li", "", "không có"));
+
+  if (s.report) {
+    document.getElementById("reportname").textContent = s.report.name;
+    document.getElementById("report").textContent = s.report.text;
+  }
+}
+
+async function refresh() {
+  try {
+    const res = await fetch("/api/status", { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    render(await res.json());
+    lastFetch = Date.now();
+    document.getElementById("error").textContent = "";
+  } catch (err) {
+    document.getElementById("error").textContent = "Không lấy được dữ liệu: " + err.message;
+  }
+}
+function tick() {
+  const now = new Date();
+  document.getElementById("clock").textContent = now.toISOString().slice(11, 19) + " UTC";
+  document.getElementById("updated").textContent = lastFetch
+    ? "cập nhật " + Math.round((Date.now() - lastFetch) / 1000) + "s trước" : "đang tải...";
+}
+refresh();
+setInterval(refresh, REFRESH_MS);
+setInterval(tick, 1000);
+tick();
+</script>
+</body>
+</html>
