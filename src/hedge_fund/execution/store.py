@@ -220,6 +220,16 @@ class OrderStore:
         with self._factory.begin() as session:
             session.add(SystemEvent(event_type=event_type, message=message, created_at=_dt(now_ms)))
 
+    def system_event_messages(self, event_type: str) -> list[str]:
+        """Messages of one event type in write order (read-only; used to rebuild audit state)."""
+        with self._factory() as session:
+            rows = session.scalars(
+                select(SystemEvent.message)
+                .where(SystemEvent.event_type == event_type)
+                .order_by(SystemEvent.id)
+            )
+            return list(rows)
+
     def record_reconciliation(
         self, started_ms: int, finished_ms: int, status: str, differences: Mapping[str, Any]
     ) -> None:
