@@ -61,8 +61,10 @@ Exit criteria: config, DB, logging, types, CI, demo guard. No API keys, no order
 - [x] GitHub Actions CI definition (ruff, mypy, pytest+coverage, pip-audit, build)
 - [x] ruff check/format, mypy `--strict`, pytest (60 tests) all green in WSL Ubuntu 24.04
 - [x] First commit; remote is GitHub (`toaile98/grok-bingx`, branch `initial-import`)
-- [ ] First CI run: the workflow triggers only on pull requests and pushes to `main`, so it has
-      never run. It starts when the owner opens and merges a PR into `main`
+- [ ] First CI run: the remote has only the branch `initial-import` (no `main` yet), and the
+      workflow ran only for pull requests and pushes to `main`. It now also runs on pushes to
+      `initial-import` and by hand (Actions tab, "Run workflow"). Result to be read by the owner
+      or the next Manager run; failures there are real findings, not noise
 
 ## Sprint 2 - BingX API research (done)
 

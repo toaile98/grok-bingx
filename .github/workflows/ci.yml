@@ -4,7 +4,8 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, initial-import]
+  workflow_dispatch:
 
 permissions:
   contents: read
