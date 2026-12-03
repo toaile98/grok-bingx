@@ -227,7 +227,8 @@ Review points: the `HOLD_AND_PROTECT` policy, the rule that startup never clears
 - [x] `RiskState.resume_bot(reset_high_water=False)` for the one automatic resume; default behaviour unchanged
 - [x] Tests on the simulator: bar flow, no double processing, restart, deadline, 5% loss stop, kill switch, missing stop, unknown state, auto-resume limits, rotator path; static scope test `tests/safety/test_vst_run_scope.py`
 - [x] All five `config/bots/*.yaml` set to `enabled: true` by the owner's approval; the "all disabled" tests were replaced on purpose (they now require an approved run file)
-- [ ] Run started and monitored; evaluation after 7 days in a new results file (`docs/evidence/` or `docs/strategies/week_run_results.md`); any improvement is a new spec version tested on unseen data
+- [x] Run started 2026-12-03 10:10:58 UTC (startup READY, balance 66,088.03, 6,608.80 per bot); ends 2026-12-10 10:10:58 UTC
+- [ ] Monitored to the end; evaluation after 7 days in a new results file (`docs/evidence/` or `docs/strategies/week_run_results.md`); any improvement is a new spec version tested on unseen data
 - Open problems: strategy cooldowns reset on restart; alerts are log-only; fills of exchange stops are seen at the next reconciliation (at most 60 s); Rotator idle with two symbols; Funding Hunter depends on incomplete VST funding data; the PC must stay on
 
 ## Working rules
