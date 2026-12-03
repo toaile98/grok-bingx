@@ -150,11 +150,15 @@ imports; no secret names; one subprocess call; only the two script names). Tests
 and the daily report.
 
 **Start on logon (Windows).** WSL stops background processes when no session is open, so the guard
-is started by a scheduled task that keeps one WSL session alive:
+is started by a scheduled task, `GrokHedgeFundOpsGuard`, that keeps one hidden WSL session alive
+(created 2026-12-03 with the owner's approval; not yet tested across a reboot). Created with:
 
-    schtasks /Create /TN "GrokHedgeFundOpsGuard" /SC ONLOGON /RL LIMITED /F /TR "wsl.exe -d Ubuntu-24.04 --cd /mnt/c/Users/ToaiLe/Projects/grok-bingx-hedge-fund -- /home/toaile/.venvs/grok-bingx-hedge-fund/bin/python -u scripts/ops_guard.py --loop"
+    Register-ScheduledTask -TaskName GrokHedgeFundOpsGuard -Force `
+      -Action (New-ScheduledTaskAction -Execute conhost.exe -Argument "--headless wsl.exe -d Ubuntu-24.04 --cd /mnt/c/Users/ToaiLe/Projects/grok-bingx-hedge-fund -- /home/toaile/.venvs/grok-bingx-hedge-fund/bin/python -u scripts/ops_guard.py --loop") `
+      -Trigger (New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME) `
+      -Settings (New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -MultipleInstances IgnoreNew)
 
-Remove it with `schtasks /Delete /TN "GrokHedgeFundOpsGuard" /F`.
-
+Remove it with `Unregister-ScheduledTask -TaskName GrokHedgeFundOpsGuard -Confirm:$false`.
 Not covered: a failure of the machine itself, restoring from a backup (copy the file back with the
 runner stopped), and off-machine backup copies.
+
