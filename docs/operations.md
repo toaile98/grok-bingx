@@ -103,7 +103,8 @@ an exchange stop that fired and alerts), health snapshot. It never opens a posit
 * Telegram delivery has not been tried with the real token.
 * Nothing calls `tick` on a timer yet: there is no main loop. That belongs with the first strategy
   that runs end to end (Sprint 8) and the multi-day run (Sprint 11).
-* Database backup and disk-space checks (plan section 13) are not built.
+* Database backup and disk-space checks (plan section 13) exist for the local files in section 9;
+  there is no off-machine copy and no restore drill yet.
 * Exchange API latency, error and rate-limit metrics are not collected.
 * A fired stop's report shape on VST was observed once on 2026-12-03 (`docs/evidence/stop_fill_probe.json`):
   the fired row is a FILLED order, and the first read after the position went flat was empty, so the
@@ -124,3 +125,36 @@ Safety properties, all checked by `tests/safety/test_dashboard_read_only.py` and
 serves two fixed routes (`/` and `/api/status`), imports no exchange, execution, messaging or
 network-client code, never writes a file, and loads nothing from outside in the page.
 A red banner appears if any bot is ever `enabled: true`.
+
+## 9. Operations guard (keep-alive, backup, disk)
+
+`python scripts/ops_guard.py --loop` (WSL venv, repo root; `--once` for a single pass) runs a pass
+every 60 seconds and does only local work:
+
+* **Keep-alive.** If the forward paper runner (`paper_forward.py --loop`) or the dashboard
+  (`dashboard.py`) has no process, it starts it again with the same fixed command, output appended
+  to `data/paper/loop.log` or `data/paper/dashboard.log`. These are the only two programs it can
+  start. A runner that is alive but has not logged for 3 hours is reported as `stalled` and is not
+  killed or restarted.
+* **Backup.** Once per UTC day: a consistent SQLite copy of `data/market.db` (opened read-only,
+  integrity-checked, written to a temp file then renamed) and a copy of `data/paper/*.json`, into
+  `data/backups/`. The last 7 are kept. Skipped, and reported, when the disk is low.
+* **Disk.** Warns under 5 GB or 10 percent free.
+* **Heartbeat.** `data/ops/ops_status.json` (checked_at, ok, problems, services, backup, disk). The
+  dashboard shows it as "Guard vận hành" (`OK`, `PROBLEM`, `STALE` after 10 minutes, `MISSING`).
+* **One instance.** A lock file (`data/ops/guard.lock`) keeps a second guard from starting.
+
+Scope is enforced by `tests/safety/test_ops_guard_scope.py` (no network, exchange or project trading
+imports; no secret names; one subprocess call; only the two script names). Tests are in
+`tests/ops/`. It sends no message of any kind: a problem shows only in the heartbeat, the dashboard
+and the daily report.
+
+**Start on logon (Windows).** WSL stops background processes when no session is open, so the guard
+is started by a scheduled task that keeps one WSL session alive:
+
+    schtasks /Create /TN "GrokHedgeFundOpsGuard" /SC ONLOGON /RL LIMITED /F /TR "wsl.exe -d Ubuntu-24.04 --cd /mnt/c/Users/ToaiLe/Projects/grok-bingx-hedge-fund -- /home/toaile/.venvs/grok-bingx-hedge-fund/bin/python -u scripts/ops_guard.py --loop"
+
+Remove it with `schtasks /Delete /TN "GrokHedgeFundOpsGuard" /F`.
+
+Not covered: a failure of the machine itself, restoring from a backup (copy the file back with the
+runner stopped), and off-machine backup copies.

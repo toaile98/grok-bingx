@@ -139,6 +139,13 @@ function render(s) {
   stats.appendChild(stat("Runner", r.state.toUpperCase(),
     "lần cuối: " + ago(r.age_minutes) + " - lỗi: " + r.failed_runs, rcls));
 
+  const o = s.ops;
+  const ocls = o.state === "ok" ? "pos" : "neg";
+  const odetail = o.state === "missing" ? "guard chưa chạy (scripts/ops_guard.py)"
+    : (o.problems.length ? o.problems.join("; ") : "backup: " + o.backup
+       + (o.disk ? " - ổ đĩa trống " + o.disk.free_gb + " GB" : ""));
+  stats.appendChild(stat("Guard vận hành", o.state.toUpperCase(), odetail, ocls));
+
   let trades = 0, net = 0;
   s.bots.forEach(b => { if (b.forward) { trades += b.forward.trades || 0; net += num(b.forward.net_pnl); } });
   stats.appendChild(stat("Lệnh forward đã đóng", trades, "gộp 3 bot, cần >= 30 mới đủ (F1)"));

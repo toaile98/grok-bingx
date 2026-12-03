@@ -252,6 +252,29 @@ def latest_report(reports_dir: Path) -> dict[str, str] | None:
     return {"name": files[-1].name, "text": _read(files[-1])[:MAX_REPORT_CHARS]}
 
 
+OPS_STALE_AFTER = timedelta(minutes=10)  # the guard checks every minute
+
+
+def ops_state(root: Path, now: datetime) -> dict[str, Any]:
+    """Heartbeat of scripts/ops_guard.py; 'missing' or 'stale' when the guard is not running."""
+    try:
+        data = json.loads(_read(root / "data" / "ops" / "ops_status.json"))
+        checked = datetime.strptime(data["checked_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
+    except (ValueError, KeyError, TypeError):
+        return {"state": "missing", "problems": [], "backup": None, "disk": None}
+    age_min = int((now - checked).total_seconds() // 60)
+    state = "stale" if now - checked > OPS_STALE_AFTER else ("ok" if data.get("ok") else "problem")
+    backup = data.get("backup")
+    disk = data.get("disk")
+    return {
+        "state": state,
+        "age_minutes": age_min,
+        "problems": [_clip(str(p)) for p in data.get("problems", [])][:6],
+        "backup": backup.get("state") if isinstance(backup, dict) else None,
+        "disk": disk if isinstance(disk, dict) else None,
+    }
+
+
 def collect_status(root: Path, now: datetime) -> dict[str, Any]:
     paper_dir = root / "data" / "paper"
     plan_text = _read(root / "docs" / "BUILD_PLAN.md")
@@ -261,6 +284,7 @@ def collect_status(root: Path, now: datetime) -> dict[str, Any]:
         "generated_at": now.isoformat(),
         "mode": "PAPER ONLY - this page never sends an order",
         "runner": runner_state(now, paper_dir),
+        "ops": ops_state(root, now),
         "window": window_state(bots, now),
         "bots": bots,
         "data": data_state(now, root / "data" / "market.db"),

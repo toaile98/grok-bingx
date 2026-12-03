@@ -19,5 +19,7 @@ data/processed/*
 Thumbs.db
 desktop.ini
 data/paper/
+data/ops/
+data/backups/
 *.db-shm
 *.db-wal

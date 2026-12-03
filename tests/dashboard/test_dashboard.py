@@ -228,6 +228,41 @@ def test_empty_project_still_renders(dash: ModuleType, tmp_path: Path) -> None:
     assert status["plan"] == {"sprints": [], "open_items": []}
 
 
+def write_ops(root: Path, checked_at: str, ok: bool = True) -> None:
+    folder = root / "data" / "ops"
+    folder.mkdir(parents=True, exist_ok=True)
+    body = {
+        "checked_at": checked_at,
+        "ok": ok,
+        "problems": [] if ok else ["dashboard restarted"],
+        "backup": {"state": "made"},
+        "disk": {"ok": True, "free_gb": 67.0, "free_pct": 30.0},
+    }
+    (folder / "ops_status.json").write_text(json.dumps(body), encoding="utf-8")
+
+
+def test_ops_missing_when_the_guard_never_ran(dash: ModuleType, tmp_path: Path) -> None:
+    assert dash.collect_status(tmp_path, NOW)["ops"]["state"] == "missing"
+
+
+def test_ops_ok_problem_and_stale(dash: ModuleType, tmp_path: Path) -> None:
+    write_ops(tmp_path, "2026-12-03T04:29:00Z")
+    ops = dash.collect_status(tmp_path, NOW)["ops"]
+    assert ops["state"] == "ok" and ops["backup"] == "made" and ops["disk"]["free_gb"] == 67.0
+    write_ops(tmp_path, "2026-12-03T04:29:00Z", ok=False)
+    bad = dash.collect_status(tmp_path, NOW)["ops"]
+    assert bad["state"] == "problem" and bad["problems"] == ["dashboard restarted"]
+    write_ops(tmp_path, "2026-12-03T03:00:00Z")
+    assert dash.collect_status(tmp_path, NOW)["ops"]["state"] == "stale"
+
+
+def test_a_broken_ops_file_counts_as_missing(dash: ModuleType, tmp_path: Path) -> None:
+    folder = tmp_path / "data" / "ops"
+    folder.mkdir(parents=True)
+    (folder / "ops_status.json").write_text("{nope", encoding="utf-8")
+    assert dash.collect_status(tmp_path, NOW)["ops"]["state"] == "missing"
+
+
 def test_broken_bot_json_is_ignored(dash: ModuleType, tmp_path: Path) -> None:
     root = build_root(tmp_path)
     (root / "data" / "paper" / "dip_buyer.json").write_text("{not json", encoding="utf-8")
