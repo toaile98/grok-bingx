@@ -105,7 +105,9 @@ an exchange stop that fired and alerts), health snapshot. It never opens a posit
   that runs end to end (Sprint 8) and the multi-day run (Sprint 11).
 * Database backup and disk-space checks (plan section 13) are not built.
 * Exchange API latency, error and rate-limit metrics are not collected.
-* A fired stop's report shape on VST is still unobserved (docs/vst_integration.md section 5).
+* A fired stop's report shape on VST was observed once on 2026-12-03 (`docs/evidence/stop_fill_probe.json`):
+  the fired row is a FILLED order, and the first read after the position went flat was empty, so the
+  Order Manager blocks once and books the fill on the next reconcile.
 
 ## 8. Local dashboard (read-only)
 

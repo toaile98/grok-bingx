@@ -34,4 +34,6 @@ $V/python -m hedge_fund.main
 
 ## Status
 
-Sprint 1 (foundation) - see `docs/BUILD_PLAN.md`.
+Paper/demo only. Sprints 1 to 7, 9 and 10 are built; Sprint 8 (strategies) and 11 are open. No bot
+is enabled. The live status is in `docs/BUILD_PLAN.md`, the daily report in `docs/reports/`,
+decisions and incidents in `docs/manager/`, and `scripts/dashboard.py` shows it on localhost.

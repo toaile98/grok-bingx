@@ -42,6 +42,7 @@ tests before trust, one strategy end-to-end before the other four.
 | 8 | Remaining strategies (one at a time) | **Dip Buyer v0.1.0 evaluated once: FAILED 2/9** (`docs/strategies/dip_buyer_results.md`). **Squeeze Breaker v0.1.0 approved as written and evaluated once: FAILED 2/9** (`docs/strategies/squeeze_breaker_results.md`). All three bots with logic (Trend Rider, Dip Buyer, Squeeze Breaker) stay disabled. **Forward paper test registered** (`docs/strategies/forward_paper.md`, window 2026-12-03 to 2027-06-03, no orders): `scripts/paper_forward.py --loop` runs hourly; results go to `docs/strategies/forward_paper_results.md` at window end. Funding Hunter and Rotator specs are blocked (decisions and data). Other bots are disabled skeletons that never emit an intent. Funding coverage question answered in `docs/evidence/funding_history_probe.md`: VST's own funding history is incomplete and shrinks over time (BTC 97% to 62% within 25 minutes); not a client bug. Funding Hunter B2 stays open |
 | 9 | VST integration | **Adapter, end-to-end Order Manager run and stop-fill report verified on VST** (`docs/vst_integration.md`); a fired stop is reported as a filled order, possibly one read late |
 | 10 | Monitoring / recovery / kill switch | **Built, tested offline and checked on VST** (`docs/operations.md`, `scripts/vst_ops_check.py`); no main loop yet; Telegram not tried |
+| 10b | Signal path (Manager roadmap T1) | **Built on the simulator only** (`src/hedge_fund/signals/`): Signal, Signal Validator, pipeline Risk Engine to Order Manager, `BotRunner` that feeds closed bars to an existing strategy. Deterministic `signal_id` is the idempotency key and every outcome is audited in `system_events`; handled ids are reloaded on restart. Reaches no exchange (static safety test `tests/safety/test_signal_path_imports.py`). Not wired to any live loop; no bot is enabled |
 | 11 | Demo stability run | Not started |
 
 ## Sprint 1 - Foundation
@@ -59,7 +60,9 @@ Exit criteria: config, DB, logging, types, CI, demo guard. No API keys, no order
 - [x] Bootstrap/CLI that fails closed (`python -m hedge_fund.main`)
 - [x] GitHub Actions CI definition (ruff, mypy, pytest+coverage, pip-audit, build)
 - [x] ruff check/format, mypy `--strict`, pytest (60 tests) all green in WSL Ubuntu 24.04
-- [ ] First commit and remote/CI run
+- [x] First commit; remote is GitHub (`toaile98/grok-bingx`, branch `initial-import`)
+- [ ] First CI run: the workflow triggers only on pull requests and pushes to `main`, so it has
+      never run. It starts when the owner opens and merges a PR into `main`
 
 ## Sprint 2 - BingX API research (done)
 
