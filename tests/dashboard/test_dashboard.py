@@ -315,3 +315,48 @@ def test_server_rejects_other_paths_and_methods(server: tuple[str, int]) -> None
 def test_server_rejects_foreign_host_header(server: tuple[str, int]) -> None:
     assert fetch(server, "GET", "/api/status", {"Host": "evil.example"})[0] == 403
     assert fetch(server, "GET", "/api/status", {"Host": "localhost:8765"})[0] == 200
+
+
+def write_run(root: Path, status: str, written_ms: int, **extra: Any) -> None:
+    folder = root / "data" / "vstrun"
+    folder.mkdir(parents=True, exist_ok=True)
+    data = {
+        "status": status,
+        "written_at_ms": written_ms,
+        "equity": "19990.5",
+        "initial_equity": "20000",
+        "pnl_pct": "-0.0475",
+        "ends_ms": int(NOW.timestamp() * 1000) + 5 * 3_600_000,
+        "positions": [
+            {"bot": "trend_rider", "symbol": "BTC-USDT", "side": "LONG", "quantity": "1"}
+        ],
+        "paused": {"dip_buyer": "bot drawdown"},
+        "recent": ["trend_rider BTC-USDT ORDERED"],
+        **extra,
+    }
+    (folder / "status.json").write_text(json.dumps(data), encoding="utf-8")
+
+
+def test_week_run_is_missing_until_the_run_writes_a_status(
+    dash: ModuleType, tmp_path: Path
+) -> None:
+    assert dash.collect_status(tmp_path, NOW)["week_run"] == {"state": "missing"}
+
+
+def test_week_run_shows_status_positions_and_time_left(dash: ModuleType, tmp_path: Path) -> None:
+    write_run(tmp_path, "RUNNING", int(NOW.timestamp() * 1000) - 30_000)
+    run = dash.collect_status(tmp_path, NOW)["week_run"]
+    assert run["state"] == "RUNNING" and run["hours_left"] == 5
+    assert run["positions"] == ["trend_rider BTC-USDT LONG 1"]
+    assert run["paused"] == ["dip_buyer: bot drawdown"]
+
+
+def test_week_run_is_stale_when_the_status_stops_updating(dash: ModuleType, tmp_path: Path) -> None:
+    write_run(tmp_path, "RUNNING", int(NOW.timestamp() * 1000) - 20 * 60_000)
+    assert dash.collect_status(tmp_path, NOW)["week_run"]["state"] == "stale"
+
+
+def test_a_finished_week_run_is_not_reported_stale(dash: ModuleType, tmp_path: Path) -> None:
+    write_run(tmp_path, "HALTED", int(NOW.timestamp() * 1000) - 3_600_000, halt_reason="x")
+    run = dash.collect_status(tmp_path, NOW)["week_run"]
+    assert run["state"] == "HALTED" and run["halt_reason"] == "x"

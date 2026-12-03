@@ -192,14 +192,27 @@ class RiskState:
 
     # ------------------------------------------------------------------------ manual resume
     def resume_bot(
-        self, strategy_id: str, *, operator: str, reason: str, current_equity: Decimal, now_ms: int
+        self,
+        strategy_id: str,
+        *,
+        operator: str,
+        reason: str,
+        current_equity: Decimal,
+        now_ms: int,
+        reset_high_water: bool = True,
     ) -> None:
-        """Manual only. Resets the bot's high-water mark to its current equity."""
+        """Resets the bot's high-water mark to its current equity unless told to keep it.
+
+        ``reset_high_water=False`` is used by the owner-authorised one-week run (D-M9) for the one
+        pause it may lift by itself (an exchange stop that fired); the drawdown base then stays
+        where it was, so the 8 % bot drawdown limit is not loosened by the resume.
+        """
         _require_text(operator, reason)
         if strategy_id not in self.paused:
             raise ValueError(f"{strategy_id} is not paused")
         del self.paused[strategy_id]
-        self._bot_hwm[strategy_id] = current_equity
+        if reset_high_water:
+            self._bot_hwm[strategy_id] = current_equity
         self._record("bot_resumed", strategy_id, now_ms, f"{operator}: {reason}")
         self._save()
 

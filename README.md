@@ -34,6 +34,7 @@ $V/python -m hedge_fund.main
 
 ## Status
 
-Paper/demo only. Sprints 1 to 7, 9 and 10 are built; Sprint 8 (strategies) and 11 are open. No bot
-is enabled. The live status is in `docs/BUILD_PLAN.md`, the daily report in `docs/reports/`,
+Paper/demo only (VST virtual money; no real funds, ever). Sprints 1 to 7, 9 and 10 are built. All
+five bots exist. On 2026-12-03 the owner approved a one-week run of all five on VST (decision D-M9,
+`config/vst_run.yaml`, `scripts/vst_week_run.py`); that is why the bots are enabled. The status is in `docs/BUILD_PLAN.md`, the daily report in `docs/reports/`,
 decisions and incidents in `docs/manager/`, and `scripts/dashboard.py` shows it on localhost.

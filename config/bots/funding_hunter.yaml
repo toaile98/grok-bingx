@@ -1,6 +1,6 @@
-# Placeholder. Parameters require a reviewed spec in docs/strategies/funding_hunter.md
+# Enabled for the owner-authorised one-week VST run (D-M9, 2026-12-03). Parameters: docs/strategies/funding_hunter.md
 strategy_id: funding_hunter
 name: Funding Hunter
-version: 0.0.0
-enabled: false
+version: 0.1.0
+enabled: true
 timeframe: 1h

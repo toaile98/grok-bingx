@@ -1,6 +1,6 @@
-# Placeholder. Parameters require a reviewed spec in docs/strategies/rotator.md
+# Enabled for the owner-authorised one-week VST run (D-M9, 2026-12-03). Parameters: docs/strategies/rotator.md
 strategy_id: rotator
 name: Rotator
-version: 0.0.0
-enabled: false
+version: 0.1.0
+enabled: true
 timeframe: 1d

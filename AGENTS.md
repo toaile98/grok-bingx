@@ -19,6 +19,16 @@ these limits, stop and write the question into the PR description instead.
   an order. Risk Engine failures must fail closed.
 - Never retry an order blindly after a timeout.
 
+## Owner-authorised exception: the one-week VST run (D-M9, 2026-12-03)
+
+The owner approved, in chat, one run of all five bots on VST demo money for exactly 7 days
+(`docs/manager/DECISIONS.md` D-M9, limits in `config/vst_run.yaml`). That approval is why the bots in
+`config/bots/*.yaml` are `enabled: true` and why `scripts/vst_week_run.py` places orders. It covers
+that run only. Every hard limit above still binds an automation: do not start, restart, extend or
+re-configure the run, do not enable or disable a bot, and do not touch the run limits or risk
+settings. Reading `data/vstrun/status.json` and reporting on it is allowed. A new run or any change
+to its limits needs a new owner approval in chat.
+
 ## Frozen (pre-registered) items: do not edit
 
 - Parameters and logic of Trend Rider, Dip Buyer and Squeeze Breaker (`src/hedge_fund/bots/*/strategy.py`

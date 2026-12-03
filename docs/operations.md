@@ -163,3 +163,49 @@ Remove it with `Unregister-ScheduledTask -TaskName GrokHedgeFundOpsGuard -Confir
 Not covered: a failure of the machine itself, restoring from a backup (copy the file back with the
 runner stopped), and off-machine backup copies.
 
+
+## 10. One-week VST run (decision D-M9)
+
+Owner-approved on 2026-12-03: all five bots, BTC-USDT and ETH-USDT, VST demo money, 7 days.
+Details and limits: `docs/manager/DECISIONS.md` D-M9, `config/vst_run.yaml`.
+
+**What runs.** `scripts/vst_week_run.py --i-approve-vst-demo-orders` reads the balance once (first
+start only), gives each bot 10% of it, then every 15 s: refreshes prices, runs the supervisor tick
+(risk limits, kill-switch workflow, reconciliation every 60 s, health), looks for a new closed bar
+per bot and symbol (1h: Dip Buyer, Funding Hunter, Squeeze Breaker; 4h: Trend Rider; daily:
+Rotator) and passes each bot decision through Signal Validator, Risk Engine and Order Manager.
+`src/hedge_fund/vstrun/engine.py` has the stop rules; they are tested on the simulator in
+`tests/vstrun/`.
+
+**Stops by itself.** After 7 days (`COMPLETED`), or at a 5% portfolio loss, an active kill switch,
+an unexplained-state block, a position without a verified stop for 5 minutes, an exchange state
+unknown for 5 minutes (`HALTED`). Both end the same way: kill switch on, working orders cancelled,
+every position closed through the Risk Engine's exit path (retried every tick), books reconciled with
+the exchange, final status saved. A finished run never restarts.
+
+**Restart.** State is in `data/vstrun/run.db`. A restart rebuilds the books from it, reconciles with
+the exchange, and does not replay a bar already handled (markers) or a signal already audited
+(deterministic signal ids). Strategy cooldowns are in memory and reset.
+
+**Files** (`data/vstrun/`, git-ignored): `status.json` (every tick; the dashboard tile "Chạy 1 tuần
+trên VST"), `run.log`, `run.db`, `market_run.db`, `RUN_ACTIVE` (present while active), `run.lock`.
+
+**Keep-alive.** `scripts/week_run_watch.sh` restarts the runner 30 s after an unexpected exit. It is
+started at logon by the scheduled task `GrokHedgeFundWeekRun` (the same pattern as the ops guard):
+
+    Register-ScheduledTask -TaskName GrokHedgeFundWeekRun -Force `
+      -Action (New-ScheduledTaskAction -Execute conhost.exe -Argument "--headless wsl.exe -d Ubuntu-24.04 --cd /mnt/c/Users/ToaiLe/Projects/grok-bingx-hedge-fund -- bash scripts/week_run_watch.sh") `
+      -Trigger (New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME) `
+      -Settings (New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -MultipleInstances IgnoreNew)
+
+The ops guard does not manage this process on purpose (its safety test keeps it away from anything
+that can send orders).
+
+**Stop it by hand.** `Unregister-ScheduledTask -TaskName GrokHedgeFundWeekRun -Confirm:$false`, then
+stop the `vst_week_run.py` and `week_run_watch.sh` processes. Positions and stops stay on the
+exchange; close them in the BingX UI or restart the run (it resumes) and let it halt. If the PC is
+off or asleep the run does not trade; the exchange stops still protect open positions.
+
+**Known limits.** Alerts are log-only (no Telegram). Exchange stop fills are noticed at the next
+reconciliation (at most 60 s). Funding Hunter depends on VST funding data that has gaps (I-2).
+Rotator cannot open a position with two symbols. The three tested bots failed acceptance on history.

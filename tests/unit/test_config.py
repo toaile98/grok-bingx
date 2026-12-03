@@ -30,7 +30,7 @@ def test_repo_config_loads() -> None:
     assert cfg.risk.risk.risk_per_trade == Decimal("0.005")
     assert cfg.risk.risk.max_loss_multiple == Decimal("2.0")
     assert cfg.system.execution.allow_live_trading is False
-    assert all(not b.enabled for b in cfg.bots.values())
+    assert all(b.enabled for b in cfg.bots.values())  # D-M9: owner-approved one-week VST run
 
 
 def test_live_trading_flag_rejected(cfg_dir: Path) -> None:

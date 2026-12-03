@@ -1,0 +1,18 @@
+# Owner-authorised one-week VST run (decision D-M9 in docs/manager/DECISIONS.md).
+#
+# Approval: the owner approved this run in chat on 2026-12-03 ("bat tat ca bot, dat lenh tren VST,
+# sau 1 tuan danh gia"), with the strict limits below. The file is validated against ceilings in
+# src/hedge_fund/vstrun/settings.py, so it cannot be loosened by editing this file alone.
+# Demo money only (VST host). One-way mode. Leverage and risk stay in config/risk.yaml.
+vst_run:
+  approved_by_owner: true
+  approval_reference: "D-M9, owner chat 2026-12-03"
+  run_days: 7                     # the run ends by itself after exactly 7 days
+  portfolio_loss_stop: 0.05       # halt and flatten if the bots lose 5% of their allocated capital
+  symbols: [BTC-USDT, ETH-USDT]   # nothing else may be traded
+  tick_seconds: 15
+  max_signal_age_minutes: 30
+  auto_resume_exchange_stop: true # only the "exchange stop fired" pause; never drawdown/max-loss
+  max_auto_resumes_per_24h: 3
+  unprotected_grace_minutes: 5    # a position without a verified stop for this long -> halt
+  unknown_state_grace_minutes: 5  # exchange state unknown for this long -> halt

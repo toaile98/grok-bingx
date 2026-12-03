@@ -36,14 +36,14 @@ tests before trust, one strategy end-to-end before the other four.
 | 2 | BingX API research (read-only docs + VST verification) | **Done**: public and signed read-only endpoints verified live on VST; test-order semantics verified; D-1 to D-5 decided |
 | 3 | Market data | **Done** (validation, storage, freshness, CLI; backed by live VST data) |
 | 4 | Backtesting engine | **Done** |
-| 5 | Trend Rider | **Implemented; v0.1.0 FAILED pre-registered acceptance (4/8)**, bot stays disabled; see below |
+| 5 | Trend Rider | **Implemented; v0.1.0 FAILED pre-registered acceptance (4/8)**; runs unchanged only in the owner-approved one-week VST run (Sprint 11, D-M9); see below |
 | 6 | Portfolio + Risk | **Done** (design `docs/account_model.md`; ledger, netting, exchange-stop rule, Risk Engine, kill switch state) |
 | 7 | Order Manager | **Done against a simulated exchange** (`docs/order_manager.md`); nothing here can reach an exchange; the VST adapter is Sprint 9 |
-| 8 | Remaining strategies (one at a time) | **Dip Buyer v0.1.0 evaluated once: FAILED 2/9** (`docs/strategies/dip_buyer_results.md`). **Squeeze Breaker v0.1.0 approved as written and evaluated once: FAILED 2/9** (`docs/strategies/squeeze_breaker_results.md`). All three bots with logic (Trend Rider, Dip Buyer, Squeeze Breaker) stay disabled. **Forward paper test registered** (`docs/strategies/forward_paper.md`, window 2026-12-03 to 2027-06-03, no orders): `scripts/paper_forward.py --loop` runs hourly; results go to `docs/strategies/forward_paper_results.md` at window end. Funding Hunter and Rotator specs are blocked (decisions and data). Other bots are disabled skeletons that never emit an intent. Funding coverage question answered in `docs/evidence/funding_history_probe.md`: VST's own funding history is incomplete and shrinks over time (BTC 97% to 62% within 25 minutes); not a client bug. Funding Hunter B2 stays open |
+| 8 | Remaining strategies (one at a time) | **Dip Buyer v0.1.0 evaluated once: FAILED 2/9** (`docs/strategies/dip_buyer_results.md`). **Squeeze Breaker v0.1.0 approved as written and evaluated once: FAILED 2/9** (`docs/strategies/squeeze_breaker_results.md`). All three bots with logic (Trend Rider, Dip Buyer, Squeeze Breaker) failed acceptance; they run unchanged in the owner-approved one-week VST run (Sprint 11, D-M9) and nowhere else. **Forward paper test registered** (`docs/strategies/forward_paper.md`, window 2026-12-03 to 2027-06-03, no orders): `scripts/paper_forward.py --loop` runs hourly; results go to `docs/strategies/forward_paper_results.md` at window end. Funding Hunter and Rotator v0.1.0 are now implemented as written in their specs (owner decision of 2026-12-03, D-M9); they are unvalidated (no backtest, B2 data gap open), and Rotator cannot enter with the two-symbol universe. Funding coverage question answered in `docs/evidence/funding_history_probe.md`: VST's own funding history is incomplete and shrinks over time (BTC 97% to 62% within 25 minutes); not a client bug. Funding Hunter B2 stays open |
 | 9 | VST integration | **Adapter, end-to-end Order Manager run and stop-fill report verified on VST** (`docs/vst_integration.md`); a fired stop is reported as a filled order, possibly one read late |
 | 10 | Monitoring / recovery / kill switch | **Built, tested offline and checked on VST** (`docs/operations.md`, `scripts/vst_ops_check.py`); no main loop yet; Telegram not tried. **Ops guard** (`scripts/ops_guard.py`, `docs/operations.md` section 9): keeps the paper runner and dashboard alive, daily DB backup, disk check, heartbeat on the dashboard; start-on-logon is a Windows scheduled task the owner approves |
-| 10b | Signal path (Manager roadmap T1) | **Built on the simulator only** (`src/hedge_fund/signals/`): Signal, Signal Validator, pipeline Risk Engine to Order Manager, `BotRunner` that feeds closed bars to an existing strategy. Deterministic `signal_id` is the idempotency key and every outcome is audited in `system_events`; handled ids are reloaded on restart. Reaches no exchange (static safety test `tests/safety/test_signal_path_imports.py`). Not wired to any live loop; no bot is enabled |
-| 11 | Demo stability run | Not started |
+| 10b | Signal path (Manager roadmap T1) | **Built on the simulator only** (`src/hedge_fund/signals/`): Signal, Signal Validator, pipeline Risk Engine to Order Manager, `BotRunner` that feeds closed bars to an existing strategy. Deterministic `signal_id` is the idempotency key and every outcome is audited in `system_events`; handled ids are reloaded on restart. Reaches no exchange (static safety test `tests/safety/test_signal_path_imports.py`). Wired into the one-week VST run (Sprint 11) |
+| 11 | One-week VST run (owner-approved, D-M9) | **Built and tested on the simulator; starts after the pre-flight**: `src/hedge_fund/vstrun/`, `scripts/vst_week_run.py`, `config/vst_run.yaml`, `docs/operations.md` section 10. All five bots enabled by the owner for this run only. Evaluation after 7 days |
 
 ## Sprint 1 - Foundation
 
@@ -218,6 +218,17 @@ the safety-relevant decisions of this sprint.
 - [ ] Not done: real Telegram message (token not configured), a main loop that calls `tick`, API latency/error metrics, database backup and disk checks (details in `docs/operations.md` section 7)
 
 Review points: the `HOLD_AND_PROTECT` policy, the rule that startup never clears a kill switch, and the new notification host (`api.telegram.org`) are the safety-relevant decisions of this sprint.
+
+## Sprint 11 - One-week VST run (owner-approved, D-M9)
+
+- [x] Funding Hunter v0.1.0 and Rotator v0.1.0 implemented as written (`bots/funding_hunter`, `bots/rotator`); tests `tests/strategies/test_funding_hunter.py`, `test_rotator.py`
+- [x] `src/hedge_fund/vstrun/`: strict settings with ceilings (`settings.py`), market feed on the VST public API (`feed.py`), wiring shared by the script and the tests (`build.py`), engine with the stop rules, restart markers and the limited auto-resume (`engine.py`)
+- [x] `scripts/vst_week_run.py` (needs `--i-approve-vst-demo-orders`), `scripts/week_run_watch.sh`, `config/vst_run.yaml`; dashboard tile; `docs/operations.md` section 10
+- [x] `RiskState.resume_bot(reset_high_water=False)` for the one automatic resume; default behaviour unchanged
+- [x] Tests on the simulator: bar flow, no double processing, restart, deadline, 5% loss stop, kill switch, missing stop, unknown state, auto-resume limits, rotator path; static scope test `tests/safety/test_vst_run_scope.py`
+- [x] All five `config/bots/*.yaml` set to `enabled: true` by the owner's approval; the "all disabled" tests were replaced on purpose (they now require an approved run file)
+- [ ] Run started and monitored; evaluation after 7 days in a new results file (`docs/evidence/` or `docs/strategies/week_run_results.md`); any improvement is a new spec version tested on unseen data
+- Open problems: strategy cooldowns reset on restart; alerts are log-only; fills of exchange stops are seen at the next reconciliation (at most 60 s); Rotator idle with two symbols; Funding Hunter depends on incomplete VST funding data; the PC must stay on
 
 ## Working rules
 

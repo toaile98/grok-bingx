@@ -1,5 +1,6 @@
 # Rotator - Strategy Specification
 
+- **Owner authorisation (2026-12-03, D-M9):** the owner chose to run this bot in the one-week VST run anyway. It is implemented as written in this spec (`src/hedge_fund/bots/rotator/strategy.py`, portfolio-level `decide`) and is **unvalidated**: no backtest, no survivorship control. The owner limited the run to BTC-USDT and ETH-USDT, but the spec needs at least 3 eligible symbols (section 9), so the Rotator **cannot open a position in this run**; it only evaluates daily and would exit a holding. Position size always comes from the Risk Engine, never from the bot.
 - **Version:** 0.1.0 (DRAFT, not reviewed)
 - **Status:** PROPOSED and **BLOCKED**. Not approved. No backtest has been run. Blockers are in section 11: the engine is single-instrument, and the universe history has survivorship limits.
 - **Pre-registration:** parameters and criteria are fixed at approval, before any Rotator backtest.

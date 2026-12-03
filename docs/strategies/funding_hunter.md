@@ -1,5 +1,6 @@
 # Funding Hunter - Strategy Specification
 
+- **Owner authorisation (2026-12-03, D-M9):** the owner resolved blocker B1 as perp-only and chose to run this bot in the one-week VST run anyway. It is implemented as written in this spec (`src/hedge_fund/bots/funding_hunter/strategy.py`) and is **unvalidated**: no backtest, B2 (VST funding history is incomplete) is not solved. The code does not check the 90-day coverage rule of section 2; it only enters when the last three settlements are present, exactly 8 hours apart and the newest is less than 8 hours old, so missing funding data means no entry. Cooldown state is in memory and resets when the process restarts.
 - **Version:** 0.1.0 (DRAFT, not reviewed)
 - **Status:** PROPOSED and **BLOCKED**. Not approved. No backtest has been run. Two blockers must be cleared before any backtest result can count (section 11): the decision on perp-only versus delta-neutral, and funding history coverage.
 - **Pre-registration:** the parameters and criteria must be fixed at approval, before any Funding Hunter backtest.

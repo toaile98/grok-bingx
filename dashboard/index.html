@@ -119,10 +119,11 @@ function verdictBadge(bot) {
 
 function render(s) {
   const safety = document.getElementById("safety");
-  safety.className = "banner" + (s.safety.all_disabled ? "" : " bad");
+  safety.className = "banner";
   safety.textContent = s.safety.all_disabled
     ? "AN TOÀN: mọi bot đang enabled=false. Trang này không có đường gửi lệnh."
-    : "CHÚ Ý: bot đang bật: " + s.safety.bots_enabled.join(", ");
+    : "Bot đang bật theo phê duyệt của chủ (D-M9, chạy 1 tuần trên VST demo, tiền ảo): "
+      + s.safety.bots_enabled.join(", ") + ". Trang này vẫn không có đường gửi lệnh.";
 
   const stats = document.getElementById("stats");
   clear(stats);
@@ -145,6 +146,18 @@ function render(s) {
     : (o.problems.length ? o.problems.join("; ") : "backup: " + o.backup
        + (o.disk ? " - ổ đĩa trống " + o.disk.free_gb + " GB" : ""));
   stats.appendChild(stat("Guard vận hành", o.state.toUpperCase(), odetail, ocls));
+
+  const wr = s.week_run || { state: "missing" };
+  const wcls = wr.state === "RUNNING" || wr.state === "COMPLETED" ? "pos"
+    : wr.state === "missing" ? "" : "neg";
+  const wdetail = wr.state === "missing" ? "chưa chạy (scripts/vst_week_run.py)"
+    : "vốn " + wr.equity + " / " + wr.initial_equity + " (" + num(wr.pnl_pct).toFixed(2) + "%) - còn "
+      + wr.hours_left + " giờ" + (wr.halt_reason ? " - " + wr.halt_reason : "");
+  const wbox = stat("Chạy 1 tuần trên VST", wr.state, wdetail, wcls);
+  (wr.positions || []).forEach(p => wbox.appendChild(el("div", "sub", "vị thế: " + p)));
+  (wr.paused || []).forEach(p => wbox.appendChild(el("div", "sub", "tạm dừng: " + p)));
+  (wr.recent || []).slice(-4).forEach(p => wbox.appendChild(el("div", "sub", p)));
+  stats.appendChild(wbox);
 
   let trades = 0, net = 0;
   s.bots.forEach(b => { if (b.forward) { trades += b.forward.trades || 0; net += num(b.forward.net_pnl); } });

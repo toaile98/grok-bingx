@@ -1,6 +1,6 @@
-# Placeholder. Parameters require a reviewed spec in docs/strategies/trend_rider.md
+# Enabled for the owner-authorised one-week VST run (D-M9, 2026-12-03). Parameters: docs/strategies/trend_rider.md
 strategy_id: trend_rider
 name: Trend Rider
 version: 0.0.0
-enabled: false
+enabled: true
 timeframe: 4h

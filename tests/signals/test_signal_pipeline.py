@@ -394,9 +394,10 @@ def test_open_position_view_mirrors_the_ledger(tmp_path: Path) -> None:
 
 
 # ----------------------------------------------------------------- the repository's real config
-def test_no_bot_in_the_repository_is_enabled_so_the_real_bots_cannot_trade() -> None:
+def test_the_enabled_bots_of_the_repository_are_exactly_the_approved_five() -> None:
+    # D-M9: the owner enabled all five for the one-week VST run (config/vst_run.yaml)
     config = load_config(ROOT / "config")
-    assert enabled_bot_ids(config) == frozenset()
+    assert enabled_bot_ids(config) == frozenset(config.bots)
 
 
 def test_enabled_bot_ids_reads_the_yaml_flag(tmp_path: Path) -> None:
@@ -404,8 +405,8 @@ def test_enabled_bot_ids_reads_the_yaml_flag(tmp_path: Path) -> None:
     flipped = config.model_copy(
         update={
             "bots": {
-                **config.bots,
-                "dip_buyer": config.bots["dip_buyer"].model_copy(update={"enabled": True}),
+                k: v.model_copy(update={"enabled": k == "dip_buyer"})
+                for k, v in config.bots.items()
             }
         }
     )

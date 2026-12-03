@@ -275,6 +275,40 @@ def ops_state(root: Path, now: datetime) -> dict[str, Any]:
     }
 
 
+RUN_STALE_AFTER = timedelta(minutes=5)  # the run writes its status every tick (15 s)
+
+
+def week_run_state(root: Path, now: datetime) -> dict[str, Any]:
+    """Status of the owner-authorised one-week VST run (data/vstrun/status.json), read only."""
+    try:
+        data = json.loads(_read(root / "data" / "vstrun" / "status.json"))
+        written = datetime.fromtimestamp(int(data["written_at_ms"]) / 1000, UTC)
+    except (ValueError, KeyError, TypeError):
+        return {"state": "missing"}
+    final = str(data.get("status")) in ("HALTED", "COMPLETED")
+    stale = not final and now - written > RUN_STALE_AFTER
+    positions = data.get("positions") if isinstance(data.get("positions"), list) else []
+    ends_ms = data.get("ends_ms")
+    return {
+        "state": "stale" if stale else str(data.get("status", "unknown")),
+        "halt_reason": _clip(str(data.get("halt_reason", ""))),
+        "age_minutes": int((now - written).total_seconds() // 60),
+        "equity": data.get("equity"),
+        "initial_equity": data.get("initial_equity"),
+        "pnl_pct": data.get("pnl_pct"),
+        "hours_left": None
+        if not isinstance(ends_ms, int)
+        else max(0, int((ends_ms - now.timestamp() * 1000) // 3_600_000)),
+        "positions": [
+            f"{p.get('bot')} {p.get('symbol')} {p.get('side')} {p.get('quantity')}"
+            for p in positions[:10]
+            if isinstance(p, dict)
+        ],
+        "paused": [_clip(f"{k}: {v}") for k, v in dict(data.get("paused") or {}).items()][:5],
+        "recent": [_clip(str(line)) for line in list(data.get("recent") or [])[-8:]],
+    }
+
+
 def collect_status(root: Path, now: datetime) -> dict[str, Any]:
     paper_dir = root / "data" / "paper"
     plan_text = _read(root / "docs" / "BUILD_PLAN.md")
@@ -285,6 +319,7 @@ def collect_status(root: Path, now: datetime) -> dict[str, Any]:
         "mode": "PAPER ONLY - this page never sends an order",
         "runner": runner_state(now, paper_dir),
         "ops": ops_state(root, now),
+        "week_run": week_run_state(root, now),
         "window": window_state(bots, now),
         "bots": bots,
         "data": data_state(now, root / "data" / "market.db"),
