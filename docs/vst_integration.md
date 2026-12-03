@@ -107,6 +107,18 @@ clean-up paths. Two live runs on 2026-12-02: run 1 found the stop-size gap (all 
 run 2 after the fix passed every check and ended flat. Raw results: `docs/evidence/e2e_run1_*.json`
 and `e2e_run2_after_fix.json`.
 
+## 6b. Stop-fill probe (built and tested offline, not yet run live)
+
+`scripts/vst_stop_fill_probe.py` answers open item 1: how VST reports a protective stop that fires.
+It buys 0.0001 BTC through the real gateway, places one `closePosition` stop 0.1% below the market
+(`--distance`, allowed 0.05% to 0.5%), and polls every 10 s for up to 15 min (`--wait`, max 30 min).
+The gateway's `pop_stop_fill` is the reading under test; the raw position, open orders and the stop
+order by its exchange id are recorded beside it. Outcomes: `fired_reported`, `fired_not_reported`
+(position flat but no fill reported: the gap stays open), `not_fired` (cancelled and closed). The
+clean-up always runs. Without `--i-approve-vst-demo-orders` it is read-only. It cannot force a fill:
+a stop fires only when the price trades through it, so the wait may end with `not_fired`.
+The same branches run offline in `tests/execution/test_stop_fill_probe.py` against the fake.
+
 ## 6. Running the verification again
 
 ```
