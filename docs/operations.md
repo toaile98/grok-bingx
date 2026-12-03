@@ -151,7 +151,8 @@ and the daily report.
 
 **Start on logon (Windows).** WSL stops background processes when no session is open, so the guard
 is started by a scheduled task, `GrokHedgeFundOpsGuard`, that keeps one hidden WSL session alive
-(created 2026-12-03 with the owner's approval; not yet tested across a reboot). Created with:
+(created 2026-12-03 with the owner's approval; tested across a reboot the same day: the guard,
+runner and dashboard all came back and the heartbeat was ok). Created with:
 
     Register-ScheduledTask -TaskName GrokHedgeFundOpsGuard -Force `
       -Action (New-ScheduledTaskAction -Execute conhost.exe -Argument "--headless wsl.exe -d Ubuntu-24.04 --cd /mnt/c/Users/ToaiLe/Projects/grok-bingx-hedge-fund -- /home/toaile/.venvs/grok-bingx-hedge-fund/bin/python -u scripts/ops_guard.py --loop") `
