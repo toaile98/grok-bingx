@@ -54,6 +54,35 @@ def test_unknown_key_such_as_base_url_rejected(cfg_dir: Path) -> None:
         load_config(cfg_dir)
 
 
+def test_bots_use_half_of_the_capital_split_equally() -> None:
+    portfolio = load_config(REPO_CONFIG).system.portfolio
+    assert portfolio.capital_fraction == Decimal("0.5")
+    equities = portfolio.bot_equities(Decimal(70_000))
+    assert set(equities) == set(portfolio.allocation)
+    assert len(set(equities.values())) == 1  # equal shares
+    assert all(v == Decimal(7_000) for v in equities.values())  # 10% of the total each
+    assert sum(equities.values()) == Decimal(35_000)  # half of the total is left unallocated
+
+
+def test_bot_equities_rejects_a_non_positive_total() -> None:
+    portfolio = load_config(REPO_CONFIG).system.portfolio
+    with pytest.raises(ValueError, match="positive"):
+        portfolio.bot_equities(Decimal(0))
+
+
+@pytest.mark.parametrize("value", [0, -0.1, 1.5])
+def test_capital_fraction_must_be_in_zero_to_one(cfg_dir: Path, value: float) -> None:
+    _edit(cfg_dir / "system.yaml", lambda d: d["portfolio"].update(capital_fraction=value))
+    with pytest.raises(ConfigError):
+        load_config(cfg_dir)
+
+
+def test_capital_fraction_is_required(cfg_dir: Path) -> None:
+    _edit(cfg_dir / "system.yaml", lambda d: d["portfolio"].pop("capital_fraction"))
+    with pytest.raises(ConfigError):
+        load_config(cfg_dir)
+
+
 def test_allocation_must_sum_to_one(cfg_dir: Path) -> None:
     _edit(cfg_dir / "system.yaml", lambda d: d["portfolio"]["allocation"].update(rotator=0.5))
     with pytest.raises(ConfigError):

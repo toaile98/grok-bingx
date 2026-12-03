@@ -8,7 +8,7 @@ exchange stop on the net position), D-4 (capital = VST balance read once, 20% pe
 
 | Object | Meaning |
 |---|---|
-| Virtual account | One per bot. Initial equity = 20% of the frozen VST balance. Holds realized PnL, fees paid, funding paid, and virtual positions. No rebalancing, no cross-bot borrowing. |
+| Virtual account | One per bot. Initial equity = `capital_fraction` (0.5, owner decision D-M7, 2026-12-03) x the bot's equal share (1/5) = 10% of the frozen VST balance; the other 50% is not allocated. `PortfolioConfig.bot_equities(total)` computes it. Holds realized PnL, fees paid, funding paid, and virtual positions. No rebalancing, no cross-bot borrowing. |
 | Virtual position | One per (bot, symbol): side, quantity, average entry, **virtual stop**, risk budget at entry, fees and funding accumulated while open. |
 | Exchange position | One per symbol (One-way mode). Always equals the **signed sum** of all virtual positions in that symbol. If it does not, new entries are blocked until reconciled (plan 7.3). |
 | System residual | Small account that absorbs differences created by internal netting (section 3). It belongs to no bot. |

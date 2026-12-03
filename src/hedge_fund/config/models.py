@@ -35,7 +35,9 @@ class PortfolioConfig(_Strict):
     accounting_currency: Literal["VUSDT"]
     initial_virtual_equity: Literal["auto_from_vst_futures_balance"] | Decimal
     paper_initial_equity: Decimal = Field(gt=0)
-    allocation: dict[str, Decimal]
+    # Share of the total virtual capital that the bots may use at all; the rest stays unallocated.
+    capital_fraction: Decimal = Field(gt=0, le=1)
+    allocation: dict[str, Decimal]  # each bot's share of the usable capital; sums to 1.0
     allow_cross_bot_borrowing: bool
     auto_rebalance: bool
 
@@ -47,6 +49,13 @@ class PortfolioConfig(_Strict):
         if total != Decimal(1):
             raise ValueError(f"allocation shares must sum to 1.0, got {total}")
         return self
+
+    def bot_equities(self, total_capital: Decimal) -> dict[str, Decimal]:
+        """Initial virtual equity per bot: total x capital_fraction x the bot's share."""
+        if total_capital <= 0:
+            raise ValueError("total capital must be positive")
+        usable = total_capital * self.capital_fraction
+        return {bot: usable * share for bot, share in self.allocation.items()}
 
 
 class SystemExecutionConfig(_Strict):

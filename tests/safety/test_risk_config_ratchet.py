@@ -23,6 +23,14 @@ def test_risk_settings_do_not_exceed_the_owner_approved_ceilings() -> None:
     assert risk.hard_max_risk_per_trade <= Decimal("0.02")
 
 
+def test_the_bots_never_use_more_than_half_of_the_capital() -> None:
+    """Owner decision D-M7 (2026-12-03): 50% of the total, split equally among the bots."""
+    portfolio = load_config(CONFIG).system.portfolio
+    assert portfolio.capital_fraction <= Decimal("0.5")
+    shares = set(portfolio.allocation.values())
+    assert len(shares) == 1, "bots must share the usable capital equally"
+
+
 def test_the_fixed_safety_switches_are_still_fixed() -> None:
     risk = load_config(CONFIG).risk.risk
     assert risk.require_stop_loss is True

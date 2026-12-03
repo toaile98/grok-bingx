@@ -15,7 +15,10 @@ portfolio:
   # read once at initialization and then frozen (see plan section 0.2).
   initial_virtual_equity: auto_from_vst_futures_balance
   paper_initial_equity: 10000   # fallback only for paper/backtest without exchange
-  allocation:                   # shares must sum to 1.0
+  # Owner decision 2026-12-03 (D-M7): bots use 50% of the total, split equally. With five bots that
+  # is 10% of the total per bot. The other 50% is not allocated to anything.
+  capital_fraction: 0.5
+  allocation:                   # each bot's share of the usable capital; must sum to 1.0
     trend_rider: 0.20
     dip_buyer: 0.20
     funding_hunter: 0.20
