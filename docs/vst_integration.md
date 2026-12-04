@@ -72,8 +72,13 @@ A POST or DELETE is never retried by the HTTP layer. Reads are retried with back
   are `"true"`). `replace_stop` treats any reply where either result is not `"true"` as a refusal
   and keeps the exchange's message in the error. Seen on 2026-12-03: BTC-USDT SHORT stop replace
   raised "did not happen (no change)" with no exception, so the old stop stayed and the reply's
-  reason was lost. The raw reply was not stored, so the exact reason is still unknown. Open: the
-  replace always sends `positionSide: BOTH`, which is verified only for LONG positions.
+  reason was lost. The raw reply was not stored, so the exact reason is still unknown.
+  Checked on VST on 2026-12-04 (`scripts/vst_short_replace_probe.py`, evidence
+  `docs/evidence/stop_replace_short_probe.json`): a SHORT position (0.0001 BTC), its stop moved
+  from 52214.4 to 52318.3 through `replace_stop`. Both results were `"true"`, the new stop had
+  `positionSide: BOTH` and was read back at the new price, and the position was flat afterwards.
+  So the replace of a SHORT stop with `BOTH` works, and the 2026-12-03 failure did not reproduce
+  in this single run. Its cause remains unknown; the reply reason is now kept if it happens again.
 * `get_stop`: more than one stop order is an error that needs an operator.
 * `pop_stop_fill`: queries the remembered stop order id. The id is kept in memory only, so after a
   restart a stop that fired is not reported and the position check blocks the symbol (Sprint 10
