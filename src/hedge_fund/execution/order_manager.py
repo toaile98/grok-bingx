@@ -600,13 +600,32 @@ class OrderManager:
                 self._anomaly(order.symbol, f"exchange does not know {cid} ({state})")
                 return
             attempts = order.recon_attempts + 1
-            if attempts >= self._max_not_found:
+            if attempts >= self._max_not_found and self._position_matches_booked_fills(
+                order.symbol
+            ):
+                # "Not found" alone proves nothing: the exchange may have filled it
+                # (VST, 2026-12-03). Reject only when the exchange position is exactly
+                # what the books hold, so the order cannot have changed it.
                 self._store.transition(
                     cid,
                     S.REJECTED,
                     self._clock(),
                     detail={"reason": f"not found at the exchange {attempts} times"},
                     updates={"recon_attempts": attempts},
+                )
+            elif attempts >= self._max_not_found:
+                self._store.transition(
+                    cid,
+                    S.UNKNOWN,
+                    self._clock(),
+                    detail={"reason": f"not found {attempts} times, position differs"},
+                    updates={"recon_attempts": attempts},
+                )
+                self._anomaly(
+                    order.symbol,
+                    f"{cid} is not found at the exchange, but the exchange position of "
+                    f"{order.symbol} differs from the booked fills: it may have filled; "
+                    "not rejected, operator review needed",
                 )
             else:
                 self._store.transition(
@@ -618,6 +637,27 @@ class OrderManager:
                 )
             return
         report.closed_trades += self._apply_exchange(cid, ex)
+
+    def _position_matches_booked_fills(self, symbol: str) -> bool:
+        """True when the exchange net position equals the sum of every external fill we booked.
+
+        Internal crosses never reach the exchange, so they are left out. Stop fills booked by
+        reconciliation are external (``internal=False``) and are included. Unknown or unreadable:
+        False, so the caller fails closed.
+        """
+        try:
+            exchange_net = self._gateway.net_position(symbol)
+        except GatewayTimeoutError:
+            return False
+        booked = sum(
+            (
+                a.signed_quantity
+                for a in self._store.allocations()
+                if a.symbol == symbol and not a.internal
+            ),
+            ZERO,
+        )
+        return exchange_net == booked
 
     def _check_position(self, symbol: str, report: ReconciliationReport) -> None:
         try:
