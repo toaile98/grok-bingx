@@ -230,12 +230,16 @@ class BingXVSTGateway:
             raise GatewayRejectedError("the stop to replace has no order id")
         side, quantity = self._stop_side_and_quantity(new)
         failure: Exception | None = None
+        response: Any = None
         try:
-            self._api.replace_close_position_stop(
+            response = self._api.replace_close_position_stop(
                 new.symbol, side, old_id, new.stop_price, quantity
             )
         except (BingXAPIError, httpx.HTTPError, TradingViolationError) as exc:
             failure = exc
+        if failure is None and (refusal := _replace_refusal(response)) is not None:
+            # The exchange answers code 0 even when it did not replace the stop (BTC, 2026-12-03).
+            failure = GatewayRejectedError(refusal)
         after = self._stop_rows(new.symbol)  # unreadable -> GatewayTimeoutError, stop is blocked
         landed = _stop_from_row(new.symbol, after[0]) if len(after) == 1 else None
         if landed is not None and landed == new:
@@ -248,11 +252,15 @@ class BingXVSTGateway:
             return
         if len(after) == 1 and _stop_from_row(old.symbol, after[0]) == old:
             self._remember_stop(old.symbol, after[0])
-            reason = f"the old stop is still in force: {failure}" if failure else "no change"
+            if failure is not None:
+                reason = f"the old stop is still in force: {failure}"
+            else:
+                reason = f"no change; the exchange replied {str(response)[:300]}"
             raise GatewayRejectedError(f"stop replace did not happen ({reason})")
+        detail = f" ({failure})" if failure is not None else ""
         raise GatewayRejectedError(
             f"stop replace left {len(after)} stop orders in {new.symbol}: position not protected "
-            "as intended"
+            f"as intended{detail}"
         )
 
     def cancel_stop(self, symbol: str) -> None:
@@ -336,6 +344,30 @@ def _order_row(data: Any) -> dict[str, Any]:
 def _order_id(row: Mapping[str, Any]) -> str | None:
     value = row.get("orderID") or row.get("orderId")  # the string form first (BingX docs)
     return None if value in (None, "") else str(value)
+
+
+def _replace_refusal(response: Any) -> str | None:
+    """What the cancel-and-replace reply says when the exchange did not do the replace.
+
+    The reply has code 0 even when nothing changed. Its result fields (observed on VST:
+    ``cancelResult``, ``cancelMsg``, ``replaceResult``, ``replaceMsg``) say what happened. Both
+    must be ``"true"``; anything else is a refusal, with the exchange's own words. A reply without
+    these fields returns None and the open orders decide.
+    """
+    if not isinstance(response, Mapping):
+        return None
+    if "cancelResult" not in response and "replaceResult" not in response:
+        return None
+    cancel_ok = str(response.get("cancelResult", "")).lower() == "true"
+    replace_ok = str(response.get("replaceResult", "")).lower() == "true"
+    if cancel_ok and replace_ok:
+        return None
+    return (
+        f"the exchange reports cancel={response.get('cancelResult')!r} "
+        f"({response.get('cancelMsg') or 'no message'}), "
+        f"replace={response.get('replaceResult')!r} "
+        f"({response.get('replaceMsg') or 'no message'})"
+    )
 
 
 def _fee(row: Mapping[str, Any], executed: Decimal) -> Decimal:

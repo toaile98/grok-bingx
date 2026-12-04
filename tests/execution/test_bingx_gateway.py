@@ -305,6 +305,19 @@ def test_a_replace_that_did_not_happen_is_reported_and_the_old_stop_stays(script
     assert gateway.get_stop(S) == old
 
 
+def test_a_replace_refused_inside_a_code_zero_reply_is_a_rejection_that_keeps_the_reason() -> None:
+    """Regression for the BTC stop replace of 2026-12-03: no exception, the old stop stayed, and
+    the reason was lost because the reply's result fields were never read."""
+    fake, gateway = long_position_gateway()
+    old = ExchangeStop(S, "LONG", D(95))
+    gateway.place_stop(old)
+    fake.replace_script = ["refused_in_body"]
+    with pytest.raises(GatewayRejectedError, match="did not happen") as info:
+        gateway.replace_stop(old, ExchangeStop(S, "LONG", D(96)))
+    assert "scripted replace refusal" in str(info.value)
+    assert gateway.get_stop(S) == old
+
+
 def test_a_replace_that_cancelled_but_did_not_place_is_never_called_success() -> None:
     fake, gateway = long_position_gateway()
     old = ExchangeStop(S, "LONG", D(95))

@@ -67,6 +67,13 @@ A POST or DELETE is never retried by the HTTP layer. Reads are retried with back
   and it is the new one. If the old one is still alone it raises "did not happen". Anything else
   (no stop left, two stops) raises "position not protected as intended". The Order Manager then blocks
   entries in that symbol.
+* The reply of a replace has code 0 even when nothing was replaced. Its fields are `cancelResult`,
+  `cancelMsg`, `replaceResult`, `replaceMsg` (seen in the recorded successful replies, where both
+  are `"true"`). `replace_stop` treats any reply where either result is not `"true"` as a refusal
+  and keeps the exchange's message in the error. Seen on 2026-12-03: BTC-USDT SHORT stop replace
+  raised "did not happen (no change)" with no exception, so the old stop stayed and the reply's
+  reason was lost. The raw reply was not stored, so the exact reason is still unknown. Open: the
+  replace always sends `positionSide: BOTH`, which is verified only for LONG positions.
 * `get_stop`: more than one stop order is an error that needs an operator.
 * `pop_stop_fill`: queries the remembered stop order id. The id is kept in memory only, so after a
   restart a stop that fired is not reported and the position check blocks the symbol (Sprint 10

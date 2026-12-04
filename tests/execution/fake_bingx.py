@@ -109,7 +109,8 @@ class FakeBingX:
         self.submit_script: list[str] = []
         self.query_timeouts = 0
         self.stop_place_failures = 0
-        self.replace_script: list[str] = []  # ok | reject | cancel_only | lost
+        # ok | reject | cancel_only | lost | refused_in_body
+        self.replace_script: list[str] = []
         self.requests: list[tuple[str, str, dict[str, str]]] = []
         self._seq = 1000
 
@@ -255,6 +256,15 @@ class FakeBingX:
         wrong_side = self._stop_on_wrong_side(params)
         if wrong_side:
             return wrong_side
+        if step == "refused_in_body":  # code 0, nothing done; the reply's result fields say so
+            return self._ok(
+                {
+                    "cancelResult": "false",
+                    "cancelMsg": "scripted cancel refusal",
+                    "replaceResult": "false",
+                    "replaceMsg": "scripted replace refusal",
+                }
+            )
         old.canceled = True
         if step == "cancel_only":  # the worst case: the cancel happened, the new stop did not
             return self._ok({"cancelResult": "true", "cancelMsg": "", "replaceResult": "false"})
