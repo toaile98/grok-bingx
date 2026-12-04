@@ -79,6 +79,9 @@ A POST or DELETE is never retried by the HTTP layer. Reads are retried with back
   `positionSide: BOTH` and was read back at the new price, and the position was flat afterwards.
   So the replace of a SHORT stop with `BOTH` works, and the 2026-12-03 failure did not reproduce
   in this single run. Its cause remains unknown; the reply reason is now kept if it happens again.
+  Ten more runs the same day (`docs/evidence/stop_replace_short_probe_run1.json` to `run10`): all
+  ten replaced, both results `"true"`, read-back at the new price, flat at the end. Eleven of
+  eleven in total; the failure has not happened again on VST.
 * `get_stop`: more than one stop order is an error that needs an operator.
 * `pop_stop_fill`: queries the remembered stop order id. The id is kept in memory only, so after a
   restart a stop that fired is not reported and the position check blocks the symbol (Sprint 10
