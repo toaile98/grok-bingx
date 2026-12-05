@@ -61,6 +61,7 @@ class SimulatedExchange:
         self.stop_fills: dict[str, StopFill] = {}
         # fault scripting; each entry is consumed by one submit_market_order call
         self.submit_script: list[str] = []  # ok | reject | lost | executed_but_lost | partial:<f>
+        self.unfindable: set[str] = set()  # executed, but the query by client id returns nothing
         self.query_timeouts = 0
         self.stop_place_failures = 0
         self.calls: list[str] = []
@@ -109,6 +110,11 @@ class SimulatedExchange:
             self._fill(order, request.quantity)
         if step == "executed_but_lost":
             raise GatewayTimeoutError("scripted timeout, order was executed")
+        if step == "executed_but_unfindable":
+            # Filled on the exchange, the reply is lost AND the query by client id finds nothing
+            # (observed on VST on 2026-12-03 with ETH-USDT, order hf-1796299216456-00002).
+            self.unfindable.add(request.client_order_id)
+            raise GatewayTimeoutError("scripted timeout, order was executed but cannot be queried")
         return order.view()
 
     def query_order(self, symbol: str, client_order_id: str) -> ExchangeOrder | None:
@@ -116,6 +122,8 @@ class SimulatedExchange:
         if self.query_timeouts > 0:
             self.query_timeouts -= 1
             raise GatewayTimeoutError("scripted query timeout")
+        if client_order_id in self.unfindable:
+            return None
         order = self.orders.get(client_order_id)
         return None if order is None else order.view()
 

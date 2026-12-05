@@ -228,6 +228,8 @@ Review points: the `HOLD_AND_PROTECT` policy, the rule that startup never clears
 - [x] Tests on the simulator: bar flow, no double processing, restart, deadline, 5% loss stop, kill switch, missing stop, unknown state, auto-resume limits, rotator path; static scope test `tests/safety/test_vst_run_scope.py`
 - [x] All five `config/bots/*.yaml` set to `enabled: true` by the owner's approval; the "all disabled" tests were replaced on purpose (they now require an approved run file)
 - [x] Run started 2026-12-03 10:10:58 UTC (startup READY, balance 66,088.03, 6,608.80 per bot); ends 2026-12-10 10:10:58 UTC
+- [x] Incident I-7 fix (`execution/order_manager.py`, `_refresh_order`): an order that is "not found" is REJECTED only when the exchange net position equals the sum of the booked external fills; otherwise it stays UNKNOWN with a symbol anomaly (fail closed, operator review). Tests: `tests/unit/test_order_manager_unfindable.py` (simulator script `executed_but_unfindable`); suite 661 passed, ruff and mypy --strict clean
+- [ ] Open: a manual offsetting trade can fool the position check; an UNKNOWN order that never matches blocks its symbol with no operator tool to resolve it; why VST does not find some orders by client id is unknown; BTC `replace_stop` failure ("stop replace did not happen") is not fixed
 - [ ] Monitored to the end; evaluation after 7 days in a new results file (`docs/evidence/` or `docs/strategies/week_run_results.md`); any improvement is a new spec version tested on unseen data
 - Open problems: strategy cooldowns reset on restart; alerts are log-only; fills of exchange stops are seen at the next reconciliation (at most 60 s); Rotator idle with two symbols; Funding Hunter depends on incomplete VST funding data; the PC must stay on
 
