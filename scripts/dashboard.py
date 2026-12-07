@@ -289,6 +289,9 @@ def week_run_state(root: Path, now: datetime) -> dict[str, Any]:
     stale = not final and now - written > RUN_STALE_AFTER
     positions = data.get("positions") if isinstance(data.get("positions"), list) else []
     ends_ms = data.get("ends_ms")
+    started_ms = data.get("started_ms")
+    marks = data.get("marks") if isinstance(data.get("marks"), dict) else {}
+    blocks = data.get("blocks") if isinstance(data.get("blocks"), dict) else {}
     return {
         "state": "stale" if stale else str(data.get("status", "unknown")),
         "halt_reason": _clip(str(data.get("halt_reason", ""))),
@@ -299,13 +302,20 @@ def week_run_state(root: Path, now: datetime) -> dict[str, Any]:
         "hours_left": None
         if not isinstance(ends_ms, int)
         else max(0, int((ends_ms - now.timestamp() * 1000) // 3_600_000)),
+        "hours_run": None
+        if not isinstance(started_ms, int)
+        else max(0, int((now.timestamp() * 1000 - started_ms) // 3_600_000)),
+        "kill_switch": bool(data.get("kill_switch")),
+        "exchange_state_known": bool(data.get("exchange_state_known", True)),
+        "marks": {str(k): str(v) for k, v in list(marks.items())[:8]},
+        "blocks": [_clip(f"{k}: {v}") for k, v in list(blocks.items())[:8]],
         "positions": [
             f"{p.get('bot')} {p.get('symbol')} {p.get('side')} {p.get('quantity')}"
             for p in positions[:10]
             if isinstance(p, dict)
         ],
         "paused": [_clip(f"{k}: {v}") for k, v in dict(data.get("paused") or {}).items()][:5],
-        "recent": [_clip(str(line)) for line in list(data.get("recent") or [])[-8:]],
+        "recent": [_clip(str(line)) for line in list(data.get("recent") or [])[-12:]],
     }
 
 

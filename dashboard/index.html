@@ -3,89 +3,233 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hedge Fund - Paper Dashboard</title>
+<title>GROK // BingX Hedge Fund</title>
 <style>
   :root {
-    --bg: #0b0d10; --panel: #12161b; --line: #232a33; --text: #e6e9ee; --dim: #8a94a3;
-    --ok: #3ddc84; --warn: #f5b942; --bad: #ff5c5c; --blue: #5aa9ff; --violet: #b18cff;
+    --bg: #05070a;
+    --panel: #0b1017;
+    --panel2: #0f1620;
+    --line: #1c2736;
+    --text: #d7e0ea;
+    --dim: #7d8b9c;
+    --ok: #3dff9a;
+    --warn: #ffd166;
+    --bad: #ff4d6d;
+    --cyan: #3de7ff;
+    --amber: #ff9f1c;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text);
-    font: 14px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-  header { display: flex; justify-content: space-between; align-items: center; gap: 12px;
-    padding: 14px 22px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-  h1 { margin: 0; font-size: 18px; letter-spacing: .3px; }
-  .badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px;
-    border: 1px solid var(--line); color: var(--dim); }
-  .badge.ok { color: var(--ok); border-color: var(--ok); }
-  .badge.warn { color: var(--warn); border-color: var(--warn); }
-  .badge.bad { color: var(--bad); border-color: var(--bad); }
-  .badge.blue { color: var(--blue); border-color: var(--blue); }
-  .badge.violet { color: var(--violet); border-color: var(--violet); }
-  main { padding: 18px 22px 40px; display: grid; gap: 16px; max-width: 1280px; margin: 0 auto; }
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
-  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
-  .panel h2 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: 1px;
-    color: var(--dim); font-weight: 600; }
+  html, body { margin: 0; min-height: 100%; background:
+    radial-gradient(1200px 600px at 10% -10%, #102033 0%, transparent 55%),
+    radial-gradient(900px 500px at 90% 0%, #1a1020 0%, transparent 50%),
+    var(--bg);
+    color: var(--text);
+    font: 12px/1.4 "JetBrains Mono", "SFMono-Regular", Consolas, monospace; }
+  .shell { min-height: 100vh; display: flex; flex-direction: column; }
+  .ticker {
+    display: flex; gap: 18px; align-items: center; overflow: hidden;
+    padding: 8px 14px; border-bottom: 1px solid var(--line);
+    background: rgba(8,12,18,.9); white-space: nowrap;
+  }
+  .ticker .live {
+    color: var(--ok); border: 1px solid color-mix(in srgb, var(--ok) 50%, transparent);
+    padding: 1px 8px; border-radius: 999px; font-size: 10px; letter-spacing: 1px;
+  }
+  .ticker .item { color: var(--dim); }
+  .ticker .item strong { color: var(--text); font-weight: 600; }
+  .ticker .pos { color: var(--ok); } .ticker .neg { color: var(--bad); }
+  header.top {
+    display: grid; grid-template-columns: 1.3fr 1fr auto; gap: 16px;
+    padding: 14px 16px 10px; border-bottom: 1px solid var(--line); align-items: end;
+  }
+  h1 { margin: 0; font-size: 18px; letter-spacing: 1.5px; font-weight: 700; }
+  h1 span { color: var(--cyan); }
+  .sub { color: var(--dim); font-size: 11px; margin-top: 4px; }
+  .hero-pnl { text-align: right; }
+  .hero-pnl .label { color: var(--dim); font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; }
+  .hero-pnl .big { font-size: 34px; font-weight: 700; line-height: 1.05; margin-top: 2px; }
+  .hero-pnl .meta { color: var(--dim); font-size: 11px; margin-top: 4px; }
+  .clock { text-align: right; }
+  .clock .big { font-size: 22px; font-weight: 700; color: var(--cyan); }
+  main {
+    flex: 1; padding: 12px 14px 24px;
+    display: grid; gap: 10px;
+    grid-template-columns: 1.1fr 1.2fr 1fr;
+    grid-template-areas:
+      "wallet ladder marks"
+      "ops ladder recent"
+      "bots bots data"
+      "logs logs plan";
+  }
+  @media (max-width: 1100px) {
+    main { grid-template-columns: 1fr; grid-template-areas:
+      "wallet" "marks" "ladder" "ops" "recent" "bots" "data" "logs" "plan"; }
+    header.top { grid-template-columns: 1fr; }
+    .hero-pnl, .clock { text-align: left; }
+  }
+  .a-wallet { grid-area: wallet; } .a-ladder { grid-area: ladder; }
+  .a-marks { grid-area: marks; } .a-ops { grid-area: ops; }
+  .a-recent { grid-area: recent; } .a-bots { grid-area: bots; }
+  .a-data { grid-area: data; } .a-logs { grid-area: logs; } .a-plan { grid-area: plan; }
+  .panel {
+    background: linear-gradient(180deg, var(--panel2), var(--panel));
+    border: 1px solid var(--line); border-radius: 8px; padding: 12px 12px 10px;
+    min-height: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.03);
+  }
+  .panel h2 {
+    margin: 0 0 10px; font-size: 10px; letter-spacing: 1.4px; text-transform: uppercase;
+    color: var(--dim); font-weight: 600; display: flex; justify-content: space-between; gap: 8px;
+  }
+  .panel h2 .tag { color: var(--cyan); }
   .big { font-size: 28px; font-weight: 700; }
-  .sub { color: var(--dim); font-size: 12px; margin-top: 2px; }
-  .bar { height: 6px; border-radius: 4px; background: var(--line); margin-top: 10px; overflow: hidden; }
-  .bar > div { height: 100%; background: var(--blue); }
-  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }
-  .row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
-    padding: 9px 0; border-top: 1px solid var(--line); }
-  .row:first-of-type { border-top: 0; }
-  .row .name { font-weight: 600; }
-  .row .meta { color: var(--dim); font-size: 12px; margin-top: 2px; }
-  .right { text-align: right; white-space: nowrap; }
-  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px;
-    background: var(--dim); }
+  .pos { color: var(--ok); } .neg { color: var(--bad); } .warn { color: var(--warn); }
+  .muted { color: var(--dim); }
+  .kpi-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .kpi { background: rgba(0,0,0,.25); border: 1px solid var(--line); border-radius: 6px; padding: 8px; }
+  .kpi .k { color: var(--dim); font-size: 10px; letter-spacing: .8px; text-transform: uppercase; }
+  .kpi .v { font-size: 15px; font-weight: 700; margin-top: 3px; }
+  .bar { height: 6px; border-radius: 4px; background: #182130; overflow: hidden; margin-top: 8px; }
+  .bar > div { height: 100%; background: linear-gradient(90deg, var(--cyan), var(--ok)); }
+  .ladder-row {
+    display: grid; grid-template-columns: 28px 1fr 72px 56px; gap: 8px;
+    align-items: center; padding: 7px 0; border-top: 1px solid var(--line);
+  }
+  .ladder-row:first-of-type { border-top: 0; }
+  .score {
+    width: 28px; height: 18px; border-radius: 3px; display: inline-flex; align-items: center;
+    justify-content: center; font-size: 10px; font-weight: 700; background: #1a2433; color: var(--dim);
+  }
+  .score.ok { background: color-mix(in srgb, var(--ok) 22%, #111); color: var(--ok); }
+  .score.bad { background: color-mix(in srgb, var(--bad) 22%, #111); color: var(--bad); }
+  .score.warn { background: color-mix(in srgb, var(--warn) 22%, #111); color: var(--warn); }
+  .track { height: 6px; border-radius: 99px; background: #182130; overflow: hidden; }
+  .track > i { display: block; height: 100%; background: var(--cyan); }
+  .mark-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .mark {
+    border: 1px solid var(--line); border-radius: 6px; padding: 10px;
+    background: rgba(0,0,0,.22);
+  }
+  .mark .sym { color: var(--dim); font-size: 10px; letter-spacing: 1px; }
+  .mark .px { font-size: 20px; font-weight: 700; margin-top: 4px; color: var(--cyan); }
+  .log {
+    max-height: 180px; overflow: auto; font-size: 11px; color: #b7c2d0;
+    background: rgba(0,0,0,.28); border: 1px solid var(--line); border-radius: 6px; padding: 8px;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .chip {
+    display: inline-block; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line);
+    color: var(--dim); font-size: 10px; margin-left: 4px;
+  }
+  .chip.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
+  .chip.bad { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, transparent); }
+  .chip.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
+  .chip.cyan { color: var(--cyan); border-color: color-mix(in srgb, var(--cyan) 45%, transparent); }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; color: var(--dim); font-size: 10px; letter-spacing: .8px;
+    text-transform: uppercase; padding: 3px 4px; font-weight: 600; }
+  td { padding: 5px 4px; border-top: 1px solid var(--line); vertical-align: top; }
+  .matrix {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: 6px; margin-top: 4px;
+  }
+  .cell {
+    border: 1px solid var(--line); border-radius: 4px; padding: 8px 6px; text-align: center;
+    background: rgba(0,0,0,.25); min-height: 58px;
+  }
+  .cell .n { font-size: 10px; color: var(--dim); }
+  .cell .v { font-size: 13px; font-weight: 700; margin-top: 4px; }
+  .banner {
+    margin: 0 14px; border: 1px solid color-mix(in srgb, var(--ok) 40%, transparent);
+    color: var(--ok); border-radius: 6px; padding: 7px 10px; font-size: 11px;
+  }
+  .banner.bad { border-color: color-mix(in srgb, var(--bad) 45%, transparent); color: var(--bad); }
+  .err { color: var(--bad); padding: 0 14px; font-size: 12px; }
+  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; background: var(--dim); }
   .dot.ok { background: var(--ok); } .dot.warn { background: var(--warn); }
-  .dot.bad { background: var(--bad); } .dot.wip { background: var(--blue); }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th { text-align: left; color: var(--dim); font-weight: 600; font-size: 11px;
-    text-transform: uppercase; letter-spacing: .8px; padding: 4px 6px; }
-  td { padding: 5px 6px; border-top: 1px solid var(--line); }
-  pre { margin: 0; white-space: pre-wrap; word-break: break-word; font-size: 12px; color: #c4cbd6; }
-  .log { max-height: 240px; overflow: auto; }
-  .pos { color: var(--ok); } .neg { color: var(--bad); }
+  .dot.bad { background: var(--bad); } .dot.wip { background: var(--cyan); }
+  .list-row { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); }
+  .list-row:first-of-type { border-top: 0; }
   details summary { cursor: pointer; color: var(--dim); }
-  ul { margin: 0; padding-left: 18px; } li { margin: 4px 0; font-size: 13px; }
-  .banner { border: 1px solid var(--ok); color: var(--ok); border-radius: 10px; padding: 8px 14px;
-    font-size: 12px; }
-  .banner.bad { border-color: var(--bad); color: var(--bad); }
-  .err { color: var(--bad); }
+  ul { margin: 0; padding-left: 16px; } li { margin: 3px 0; }
 </style>
 </head>
 <body>
-<header>
-  <div><h1>Grok BingX Hedge Fund <span class="badge ok">PAPER ONLY</span></h1>
-    <div class="sub">Demo VST - chỉ đọc file local - không đặt lệnh</div></div>
-  <div class="right"><div id="clock" class="big" style="font-size:20px"></div>
-    <div id="updated" class="sub"></div></div>
-</header>
-<main>
+<div class="shell">
+  <div class="ticker" id="ticker"></div>
+  <header class="top">
+    <div>
+      <h1>GROK <span>//</span> BINGX HEDGE FUND</h1>
+      <div class="sub">VST demo · chỉ đọc local · trang này không đặt lệnh · paper + week run</div>
+    </div>
+    <div class="hero-pnl">
+      <div class="label">Week-run equity / PnL</div>
+      <div class="big" id="hero-pnl">—</div>
+      <div class="meta" id="hero-meta">đang tải…</div>
+    </div>
+    <div class="clock">
+      <div class="big" id="clock">--:--:--</div>
+      <div class="sub" id="updated">đang tải…</div>
+    </div>
+  </header>
   <div id="safety" class="banner"></div>
   <div id="error" class="err"></div>
-  <section class="stats" id="stats"></section>
-  <section class="grid2">
-    <div class="panel"><h2>Bots</h2><div id="bots"></div></div>
-    <div class="panel"><h2>Dữ liệu thị trường</h2><div id="data"></div></div>
-  </section>
-  <section class="grid2">
-    <div class="panel"><h2>Log runner (loop.log)</h2><div class="log"><pre id="loop"></pre></div>
-      <h2 style="margin-top:14px">Thu thập bar (paper.log)</h2><div class="log"><pre id="collect"></pre></div></div>
-    <div class="panel"><h2>Tiến độ (BUILD_PLAN)</h2><div id="sprints"></div></div>
-  </section>
-  <section class="grid2">
-    <div class="panel"><h2>Việc còn mở</h2><ul id="open"></ul></div>
-    <div class="panel"><h2>Báo cáo mới nhất</h2>
-      <details><summary id="reportname">chưa có</summary><pre id="report"></pre></details></div>
-  </section>
-</main>
+  <main>
+    <section class="panel a-wallet">
+      <h2>Wallet / week run <span class="tag" id="wr-state">—</span></h2>
+      <div class="kpi-row" id="wallet-kpis"></div>
+      <div class="bar" id="week-bar"><div style="width:0%"></div></div>
+      <div class="sub" id="week-bar-label" style="margin-top:6px"></div>
+      <div class="matrix" id="pnl-matrix" style="margin-top:10px"></div>
+    </section>
+
+    <section class="panel a-ladder">
+      <h2>Score ladder · bots <span class="tag">FORWARD + VST</span></h2>
+      <div id="ladder"></div>
+    </section>
+
+    <section class="panel a-marks">
+      <h2>Marks · live feed <span class="tag">VST</span></h2>
+      <div class="mark-grid" id="marks"></div>
+      <div style="margin-top:10px" id="positions"></div>
+    </section>
+
+    <section class="panel a-ops">
+      <h2>Ops / risk rail</h2>
+      <div id="ops"></div>
+    </section>
+
+    <section class="panel a-recent">
+      <h2>Agent log <span class="tag">week run</span></h2>
+      <div class="log" id="recent"></div>
+    </section>
+
+    <section class="panel a-bots">
+      <h2>Bot detail</h2>
+      <div id="bots"></div>
+    </section>
+
+    <section class="panel a-data">
+      <h2>Market data freshness</h2>
+      <div id="data"></div>
+    </section>
+
+    <section class="panel a-logs">
+      <h2>Runner logs</h2>
+      <div class="log" id="loop"></div>
+      <h2 style="margin-top:12px">Bar collect</h2>
+      <div class="log" id="collect"></div>
+    </section>
+
+    <section class="panel a-plan">
+      <h2>Build plan / open</h2>
+      <div id="sprints"></div>
+      <ul id="open" style="margin-top:10px"></ul>
+      <details style="margin-top:10px"><summary id="reportname">báo cáo</summary><pre id="report" class="log" style="max-height:140px"></pre></details>
+    </section>
+  </main>
+</div>
 <script>
 "use strict";
-const REFRESH_MS = 30000;
+const REFRESH_MS = 5000;
 let lastFetch = null;
 
 function el(tag, cls, text) {
@@ -96,99 +240,199 @@ function el(tag, cls, text) {
 }
 function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
 function num(value) { const n = parseFloat(value); return Number.isFinite(n) ? n : 0; }
-function money(n) { return (n >= 0 ? "+" : "") + n.toFixed(2); }
+function money(n, digits=2) {
+  const v = Number(n) || 0;
+  return (v >= 0 ? "+" : "") + v.toFixed(digits);
+}
 function sign(n) { return n > 0 ? "pos" : n < 0 ? "neg" : ""; }
 function ago(minutes) {
   if (minutes === null || minutes === undefined) return "chưa rõ";
   if (minutes < 60) return minutes + " phút trước";
   return (minutes / 60).toFixed(1) + " giờ trước";
 }
-function stat(title, big, sub, cls) {
-  const box = el("div", "panel");
-  box.appendChild(el("h2", "", title));
-  box.appendChild(el("div", "big " + (cls || ""), big));
-  if (sub) box.appendChild(el("div", "sub", sub));
-  return box;
+function chip(text, cls) { return el("span", "chip " + (cls || ""), text); }
+function scoreClass(verdict) {
+  if (verdict === "failed") return "bad";
+  if (verdict === "blocked") return "warn";
+  if (verdict === "approved") return "ok";
+  return "";
 }
-function verdictBadge(bot) {
-  const map = { failed: ["bad", "FAILED" + (bot.score ? " " + bot.score : "")],
-    blocked: ["warn", "BLOCKED"], approved: ["blue", "APPROVED"], draft: ["", "DRAFT"] };
-  const [cls, label] = map[bot.verdict] || ["", bot.verdict];
-  return el("span", "badge " + cls, label);
-}
-
 function render(s) {
   const safety = document.getElementById("safety");
-  safety.className = "banner";
+  safety.className = "banner" + (s.safety.all_disabled ? "" : " bad");
   safety.textContent = s.safety.all_disabled
-    ? "AN TOÀN: mọi bot đang enabled=false. Trang này không có đường gửi lệnh."
-    : "Bot đang bật theo phê duyệt của chủ (D-M9, chạy 1 tuần trên VST demo, tiền ảo): "
-      + s.safety.bots_enabled.join(", ") + ". Trang này vẫn không có đường gửi lệnh.";
-
-  const stats = document.getElementById("stats");
-  clear(stats);
-  const w = s.window;
-  const winBox = stat("Cửa sổ forward",
-    w ? (w.started ? w.days_left + " ngày còn lại" : "bắt đầu " + w.start) : "chưa có",
-    w ? w.start + " -> " + w.end + " (UTC)" : "");
-  if (w) { const bar = el("div", "bar"); const fill = el("div"); fill.style.width = w.progress_pct + "%";
-    bar.appendChild(fill); winBox.appendChild(bar); }
-  stats.appendChild(winBox);
-
-  const r = s.runner;
-  const rcls = r.state === "ok" ? "pos" : r.state === "stale" ? "neg" : "";
-  stats.appendChild(stat("Runner", r.state.toUpperCase(),
-    "lần cuối: " + ago(r.age_minutes) + " - lỗi: " + r.failed_runs, rcls));
-
-  const o = s.ops;
-  const ocls = o.state === "ok" ? "pos" : "neg";
-  const odetail = o.state === "missing" ? "guard chưa chạy (scripts/ops_guard.py)"
-    : (o.problems.length ? o.problems.join("; ") : "backup: " + o.backup
-       + (o.disk ? " - ổ đĩa trống " + o.disk.free_gb + " GB" : ""));
-  stats.appendChild(stat("Guard vận hành", o.state.toUpperCase(), odetail, ocls));
+    ? "AN TOÀN: mọi bot enabled=false. Trang này không gửi lệnh."
+    : "Bot bật theo phê duyệt chủ (D-M9 / restart): " + s.safety.bots_enabled.join(", ")
+      + ". Trang này vẫn không gửi lệnh.";
 
   const wr = s.week_run || { state: "missing" };
-  const wcls = wr.state === "RUNNING" || wr.state === "COMPLETED" ? "pos"
-    : wr.state === "missing" ? "" : "neg";
-  const wdetail = wr.state === "missing" ? "chưa chạy (scripts/vst_week_run.py)"
-    : "vốn " + wr.equity + " / " + wr.initial_equity + " (" + num(wr.pnl_pct).toFixed(2) + "%) - còn "
-      + wr.hours_left + " giờ" + (wr.halt_reason ? " - " + wr.halt_reason : "");
-  const wbox = stat("Chạy 1 tuần trên VST", wr.state, wdetail, wcls);
-  (wr.positions || []).forEach(p => wbox.appendChild(el("div", "sub", "vị thế: " + p)));
-  (wr.paused || []).forEach(p => wbox.appendChild(el("div", "sub", "tạm dừng: " + p)));
-  (wr.recent || []).slice(-4).forEach(p => wbox.appendChild(el("div", "sub", p)));
-  stats.appendChild(wbox);
+  const pnl = num(wr.pnl_pct);
+  const equity = num(wr.equity);
+  const initial = num(wr.initial_equity);
+  const delta = equity - initial;
+  const hero = document.getElementById("hero-pnl");
+  hero.className = "big " + sign(delta || pnl);
+  hero.textContent = wr.state === "missing" ? "MISSING" : money(delta) + " VST";
+  document.getElementById("hero-meta").textContent = wr.state === "missing"
+    ? "chưa có data/vstrun/status.json"
+    : "equity " + (wr.equity || "—") + " / " + (wr.initial_equity || "—")
+      + " · " + money(pnl) + "% · còn " + (wr.hours_left ?? "—") + "h";
+  document.getElementById("wr-state").textContent = wr.state;
 
-  let trades = 0, net = 0;
-  s.bots.forEach(b => { if (b.forward) { trades += b.forward.trades || 0; net += num(b.forward.net_pnl); } });
-  stats.appendChild(stat("Lệnh forward đã đóng", trades, "gộp 3 bot, cần >= 30 mới đủ (F1)"));
-  stats.appendChild(stat("PnL ròng forward", money(net) + " VUSDT", "paper, sau phí và slippage", sign(net)));
+  const ticker = document.getElementById("ticker");
+  clear(ticker);
+  ticker.appendChild(el("span", "live", "LIVE FEED"));
+  const marks = wr.marks || {};
+  Object.keys(marks).forEach(sym => {
+    const item = el("span", "item");
+    item.innerHTML = "";
+    item.appendChild(document.createTextNode(sym + " "));
+    const strong = el("strong", "", marks[sym]);
+    item.appendChild(strong);
+    ticker.appendChild(item);
+  });
+  ticker.appendChild(el("span", "item", "runner " + (s.runner.state || "—")));
+  ticker.appendChild(el("span", "item", "ops " + (s.ops.state || "—")));
+  ticker.appendChild(el("span", "item " + (wr.kill_switch ? "neg" : "pos"),
+    wr.kill_switch ? "KILL ON" : "kill off"));
+  ticker.appendChild(el("span", "item " + (wr.exchange_state_known === false ? "neg" : "pos"),
+    wr.exchange_state_known === false ? "EXCHANGE UNKNOWN" : "books known"));
+
+  const kpis = document.getElementById("wallet-kpis");
+  clear(kpis);
+  [
+    ["State", wr.state, wr.state === "RUNNING" ? "pos" : wr.state === "missing" ? "" : "neg"],
+    ["Hours left", wr.hours_left == null ? "—" : wr.hours_left + "h", ""],
+    ["Hours run", wr.hours_run == null ? "—" : wr.hours_run + "h", ""],
+  ].forEach(([k, v, cls]) => {
+    const box = el("div", "kpi");
+    box.appendChild(el("div", "k", k));
+    box.appendChild(el("div", "v " + cls, v));
+    kpis.appendChild(box);
+  });
+  const totalH = (wr.hours_run || 0) + (wr.hours_left || 0);
+  const pct = totalH > 0 ? Math.min(100, 100 * (wr.hours_run || 0) / totalH) : 0;
+  document.querySelector("#week-bar > div").style.width = pct.toFixed(1) + "%";
+  document.getElementById("week-bar-label").textContent =
+    wr.state === "missing" ? "week run chưa ghi status" :
+    "tiến độ tuần: " + pct.toFixed(0) + "% · cập nhật " + ago(wr.age_minutes);
+
+  const matrix = document.getElementById("pnl-matrix");
+  clear(matrix);
+  s.bots.forEach(b => {
+    const cell = el("div", "cell");
+    cell.appendChild(el("div", "n", b.id));
+    if (b.forward) {
+      const p = num(b.forward.net_pnl);
+      cell.appendChild(el("div", "v " + sign(p), money(p, 1)));
+    } else {
+      cell.appendChild(el("div", "v muted", "n/a"));
+    }
+    matrix.appendChild(cell);
+  });
+
+  const ladder = document.getElementById("ladder");
+  clear(ladder);
+  s.bots.forEach(b => {
+    const row = el("div", "ladder-row");
+    const sc = el("span", "score " + scoreClass(b.verdict), b.score ? String(b.score).split("/")[0] : "—");
+    row.appendChild(sc);
+    const mid = el("div");
+    const name = el("div", "", b.name);
+    name.appendChild(chip(b.enabled ? "ON" : "off", b.enabled ? "bad" : ""));
+    name.appendChild(chip((b.verdict || "?").toUpperCase(), scoreClass(b.verdict)));
+    mid.appendChild(name);
+    const track = el("div", "track");
+    const fill = el("i");
+    const open = b.forward ? b.forward.symbols.reduce((n, x) => n + (x.open || 0), 0) : 0;
+    fill.style.width = Math.min(100, 12 + (b.forward ? (b.forward.trades || 0) * 8 : 0) + open * 20) + "%";
+    fill.style.background = b.enabled ? "var(--cyan)" : "#445";
+    track.appendChild(fill);
+    mid.appendChild(track);
+    row.appendChild(mid);
+    const pnl = b.forward ? num(b.forward.net_pnl) : 0;
+    const right = el("div", "right");
+    right.appendChild(el("div", sign(pnl), b.forward ? money(pnl) : "—"));
+    right.appendChild(el("div", "muted", b.forward ? ((b.forward.trades || 0) + " closed") : "no fwd"));
+    row.appendChild(right);
+    const openCell = el("div", open ? "pos" : "muted", open ? ("open " + open) : "flat");
+    row.appendChild(openCell);
+    ladder.appendChild(row);
+  });
+
+  const marksBox = document.getElementById("marks");
+  clear(marksBox);
+  const markKeys = Object.keys(marks);
+  if (!markKeys.length) {
+    marksBox.appendChild(el("div", "muted", "chưa có marks từ week run"));
+  } else {
+    markKeys.forEach(sym => {
+      const box = el("div", "mark");
+      box.appendChild(el("div", "sym", sym));
+      box.appendChild(el("div", "px", marks[sym]));
+      marksBox.appendChild(box);
+    });
+  }
+  const pos = document.getElementById("positions");
+  clear(pos);
+  pos.appendChild(el("h2", "", "Open positions"));
+  if ((wr.positions || []).length) {
+    wr.positions.forEach(p => pos.appendChild(el("div", "list-row", p)));
+  } else {
+    pos.appendChild(el("div", "muted", "không có vị thế mở"));
+  }
+  (wr.blocks || []).forEach(b => pos.appendChild(el("div", "neg", "block: " + b)));
+  (wr.paused || []).forEach(p => pos.appendChild(el("div", "warn", "paused: " + p)));
+
+  const ops = document.getElementById("ops");
+  clear(ops);
+  const rows = [
+    ["Paper runner", s.runner.state, "lần cuối " + ago(s.runner.age_minutes) + " · lỗi " + s.runner.failed_runs],
+    ["Ops guard", s.ops.state, s.ops.problems && s.ops.problems.length ? s.ops.problems.join("; ")
+      : ("backup " + (s.ops.backup || "—") + (s.ops.disk ? " · free " + s.ops.disk.free_gb + " GB" : ""))],
+    ["Forward window", s.window ? (s.window.days_left + "d left") : "—",
+      s.window ? (s.window.start + " → " + s.window.end) : ""],
+    ["Kill switch", wr.kill_switch ? "ON" : "off", wr.halt_reason || ""],
+    ["Exchange books", wr.exchange_state_known === false ? "UNKNOWN" : "known", ""],
+  ];
+  rows.forEach(([k, v, d]) => {
+    const row = el("div", "list-row");
+    const left = el("div");
+    left.appendChild(el("div", "", k));
+    if (d) left.appendChild(el("div", "muted", d));
+    row.appendChild(left);
+    const cls = String(v).toLowerCase().match(/ok|running|known|off/) ? "pos"
+      : String(v).toLowerCase().match(/stale|missing|unknown|on|problem|halt/) ? "neg" : "";
+    row.appendChild(el("div", cls, String(v).toUpperCase()));
+    ops.appendChild(row);
+  });
+
+  const recent = document.getElementById("recent");
+  recent.textContent = (wr.recent && wr.recent.length) ? wr.recent.join("\n") : "(chưa có sự kiện week run)";
 
   const bots = document.getElementById("bots");
   clear(bots);
   s.bots.forEach(b => {
-    const row = el("div", "row");
+    const row = el("div", "list-row");
     const left = el("div");
-    const name = el("div", "name", b.name + " ");
-    name.appendChild(verdictBadge(b));
-    name.appendChild(document.createTextNode(" "));
-    name.appendChild(el("span", "badge " + (b.enabled ? "bad" : ""), b.enabled ? "ENABLED" : "disabled"));
+    const name = el("div", "", b.name + " ");
+    name.appendChild(chip((b.verdict || "?").toUpperCase(), scoreClass(b.verdict)));
+    name.appendChild(chip(b.enabled ? "ENABLED" : "disabled", b.enabled ? "bad" : ""));
     left.appendChild(name);
     if (b.forward) {
       b.forward.symbols.forEach(sym => {
-        const extra = sym.open ? " - đang mở: " + sym.open : "";
-        left.appendChild(el("div", "meta", sym.symbol + ": " + sym.status + extra));
+        left.appendChild(el("div", "muted",
+          sym.symbol + ": " + sym.status + (sym.open ? " · open " + sym.open : "")));
       });
     } else {
-      left.appendChild(el("div", "meta", "không có forward (chưa có logic)"));
+      left.appendChild(el("div", "muted", "không có forward"));
     }
     row.appendChild(left);
     const right = el("div", "right");
     if (b.forward) {
+      const p = num(b.forward.net_pnl);
       right.appendChild(el("div", "", (b.forward.trades || 0) + " lệnh"));
-      const pnl = num(b.forward.net_pnl);
-      right.appendChild(el("div", sign(pnl), money(pnl)));
-      right.appendChild(el("div", "meta", "PF " + (b.forward.profit_factor === null ? "-" : b.forward.profit_factor)));
+      right.appendChild(el("div", sign(p), money(p)));
     }
     row.appendChild(right);
     bots.appendChild(row);
@@ -197,49 +441,49 @@ function render(s) {
   const data = document.getElementById("data");
   clear(data);
   if (!s.data.available) {
-    data.appendChild(el("div", "meta", "không đọc được data/market.db"));
+    data.appendChild(el("div", "muted", "không đọc được data/market.db"));
   } else {
     const table = el("table");
     const head = el("tr");
-    ["Symbol", "TF", "Bars", "Bar cuối (UTC)", "Tuổi"].forEach(h => head.appendChild(el("th", "", h)));
+    ["Symbol", "TF", "Bars", "Last UTC", "Age"].forEach(h => head.appendChild(el("th", "", h)));
     table.appendChild(head);
     s.data.rows.forEach(d => {
       const tr = el("tr");
-      const state = d.tracked ? (d.fresh ? "ok" : "bad") : "";
-      const first = el("td"); first.appendChild(el("span", "dot " + state)); first.appendChild(document.createTextNode(d.symbol));
+      const first = el("td");
+      first.appendChild(el("span", "dot " + (d.tracked ? (d.fresh ? "ok" : "bad") : "")));
+      first.appendChild(document.createTextNode(d.symbol));
       tr.appendChild(first);
-      tr.appendChild(el("td", "", d.timeframe + (d.tracked ? "" : " (tĩnh)")));
+      tr.appendChild(el("td", "", d.timeframe + (d.tracked ? "" : " (static)")));
       tr.appendChild(el("td", "", d.bars));
       tr.appendChild(el("td", "", d.last_bar ? d.last_bar.replace("T", " ").slice(0, 16) : "-"));
-      tr.appendChild(el("td", d.tracked && !d.fresh ? "neg" : "", d.age_hours === null ? "-" : d.age_hours + "h"));
+      tr.appendChild(el("td", d.tracked && !d.fresh ? "neg" : "",
+        d.age_hours === null ? "-" : d.age_hours + "h"));
       table.appendChild(tr);
     });
     data.appendChild(table);
   }
 
-  document.getElementById("loop").textContent = r.loop_tail.join("\n") || "(trống)";
-  document.getElementById("collect").textContent = r.collect_tail.join("\n") || "(trống)";
+  document.getElementById("loop").textContent = (s.runner.loop_tail || []).join("\n") || "(trống)";
+  document.getElementById("collect").textContent = (s.runner.collect_tail || []).join("\n") || "(trống)";
   document.querySelectorAll(".log").forEach(box => { box.scrollTop = box.scrollHeight; });
 
   const sprints = document.getElementById("sprints");
   clear(sprints);
-  s.plan.sprints.forEach(sp => {
-    const row = el("div", "row");
+  (s.plan.sprints || []).slice(-6).forEach(sp => {
+    const row = el("div", "list-row");
     const left = el("div");
-    const title = el("div", "name");
+    const title = el("div");
     title.appendChild(el("span", "dot " + (sp.state === "done" ? "ok" : sp.state === "wip" ? "wip" : "")));
-    title.appendChild(document.createTextNode("Sprint " + sp.n + " - " + sp.name));
+    title.appendChild(document.createTextNode("S" + sp.n + " · " + sp.name));
     left.appendChild(title);
-    left.appendChild(el("div", "meta", sp.status));
+    left.appendChild(el("div", "muted", sp.status));
     row.appendChild(left);
     sprints.appendChild(row);
   });
-
   const open = document.getElementById("open");
   clear(open);
-  s.plan.open_items.forEach(item => open.appendChild(el("li", "", item)));
-  if (!s.plan.open_items.length) open.appendChild(el("li", "", "không có"));
-
+  (s.plan.open_items || []).slice(0, 6).forEach(item => open.appendChild(el("li", "", item)));
+  if (!(s.plan.open_items || []).length) open.appendChild(el("li", "", "không có"));
   if (s.report) {
     document.getElementById("reportname").textContent = s.report.name;
     document.getElementById("report").textContent = s.report.text;
@@ -261,7 +505,7 @@ function tick() {
   const now = new Date();
   document.getElementById("clock").textContent = now.toISOString().slice(11, 19) + " UTC";
   document.getElementById("updated").textContent = lastFetch
-    ? "cập nhật " + Math.round((Date.now() - lastFetch) / 1000) + "s trước" : "đang tải...";
+    ? "refresh " + Math.round((Date.now() - lastFetch) / 1000) + "s trước" : "đang tải…";
 }
 refresh();
 setInterval(refresh, REFRESH_MS);

@@ -344,9 +344,20 @@ def test_week_run_is_missing_until_the_run_writes_a_status(
 
 
 def test_week_run_shows_status_positions_and_time_left(dash: ModuleType, tmp_path: Path) -> None:
-    write_run(tmp_path, "RUNNING", int(NOW.timestamp() * 1000) - 30_000)
+    write_run(
+        tmp_path,
+        "RUNNING",
+        int(NOW.timestamp() * 1000) - 30_000,
+        marks={"BTC-USDT": "48000.1"},
+        kill_switch=False,
+        exchange_state_known=True,
+        started_ms=int(NOW.timestamp() * 1000) - 2 * 3_600_000,
+    )
     run = dash.collect_status(tmp_path, NOW)["week_run"]
     assert run["state"] == "RUNNING" and run["hours_left"] == 5
+    assert run["hours_run"] == 2
+    assert run["marks"] == {"BTC-USDT": "48000.1"}
+    assert run["kill_switch"] is False and run["exchange_state_known"] is True
     assert run["positions"] == ["trend_rider BTC-USDT LONG 1"]
     assert run["paused"] == ["dip_buyer: bot drawdown"]
 
